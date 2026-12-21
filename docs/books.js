@@ -73,6 +73,8 @@ const B = (function () {
 	const OL = 'https://openlibrary.org';
 	const cover = (id, size = 'M') => id ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg?default=false` : '';
 	const bigger = url => url.replace(/-[SM]\.jpg$/, '-L.jpg');
+	// Google Books' cover for the same ISBN, for when Open Library's won't load
+	const altCover = isbn => isbn ? `https://books.google.com/books/content?vid=ISBN${encodeURIComponent(isbn)}&printsec=frontcover&img=1&zoom=1` : '';
 
 	// Search by title, author or ISBN: up to 12 matches, each a book you can add
 	async function search(text, signal) {
@@ -88,7 +90,7 @@ const B = (function () {
 			pages: d.number_of_pages_median || '',
 			published: d.first_publish_year ? String(d.first_publish_year) : '',
 			isbn: (d.isbn || []).find(x => x.length === 13) || (d.isbn || [])[0] || '',
-			cover: cover(d.cover_i, 'L'),
+			cover: cover(d.cover_i, 'L') || altCover(((d.isbn || []).find(x => x.length === 13) || (d.isbn || [])[0] || '')),
 			olid: d.key || '',
 			subjects: (d.subject || []).slice(0, 12),
 		}));
@@ -105,7 +107,7 @@ const B = (function () {
 				if (d) out.description = clean(d);
 			} catch (e) {}
 		}
-		if (!out.description || !hit.pages || !hit.cover) {
+		{
 			try {
 				const q = hit.isbn ? `isbn:${hit.isbn}` : `intitle:${hit.title}${hit.authors[0] ? ' inauthor:' + hit.authors[0] : ''}`;
 				const g = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=1`).then(r => r.json());
@@ -114,6 +116,7 @@ const B = (function () {
 					if (!out.description && v.description) out.description = clean(v.description);
 					if (!hit.pages && v.pageCount) out.pages = v.pageCount;
 					const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+					if (img) out.altCover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
 					if (!hit.cover && img) out.cover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
 				}
 			} catch (e) {}
@@ -126,5 +129,5 @@ const B = (function () {
 			.replace(/^\s*\[\d+\]:.*$/gm, '').replace(/-{3,}[\s\S]*$/, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
 	}
 
-	return { TABLE, STATUSES, COLUMNS, today, alpha, isDay, splitAuthors, row, fromTable, tidy, upNext, reading, done, byAuthor, find, search, details, bigger, clean };
+	return { TABLE, STATUSES, COLUMNS, today, alpha, isDay, splitAuthors, row, fromTable, tidy, upNext, reading, done, byAuthor, find, search, details, bigger, altCover, clean };
 })();

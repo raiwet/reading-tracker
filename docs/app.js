@@ -239,8 +239,11 @@
 		box.setAttribute('aria-hidden', 'true');
 		const words = () => box.replaceChildren(el('span', { className: 't', textContent: b.title || '?' }));
 		if (!b.cover) { words(); return box; }
-		const img = el('img', { src: big ? b.cover : b.cover.replace('-L.jpg', '-M.jpg'), alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
-		img.addEventListener('error', words);
+		const img = el('img', { src: big ? b.cover : b.cover.replace('-L.jpg', '-M.jpg'), alt: '', loading: 'lazy' });
+		// If it won't load, Google Books' cover for the same ISBN, then the title
+		const backup = !b.cover.includes('books.google.com') && B.altCover(b.isbn);
+		let tried = false;
+		img.addEventListener('error', () => { if (backup && !tried) { tried = true; img.src = backup; } else words(); });
 		img.addEventListener('load', () => { if (img.naturalWidth < 5) words(); });  // a blank stand-in
 		box.append(img);
 		return box;
@@ -455,6 +458,9 @@
 		if (more.description && !$('description').value) $('description').value = more.description;
 		if (more.pages && !$('pages').value) $('pages').value = more.pages;
 		if (more.cover && !formCover) { formCover = more.cover; showCover(); }
+		// Open Library's cover didn't load here: keep Google's instead
+		const shown = $('cover-preview').querySelector('img');
+		if (more.altCover && formCover !== more.altCover && (!shown || !shown.naturalWidth) && shown && shown.complete) { formCover = more.altCover; showCover(); }
 	}
 
 	// ── Adding and editing ───────────────────────
@@ -483,7 +489,7 @@
 		showStars();
 	}));
 	function showCover() {
-		$('cover-preview').replaceWith(Object.assign(cover({ title: $('title').value, cover: formCover }, true), { id: 'cover-preview' }));
+		$('cover-preview').replaceWith(Object.assign(cover({ title: $('title').value, cover: formCover, isbn: $('isbn').value }, true), { id: 'cover-preview' }));
 	}
 	$('title').addEventListener('input', () => { if (!formCover) showCover(); });
 
