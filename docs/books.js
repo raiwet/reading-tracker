@@ -140,7 +140,7 @@ const B = (function () {
 	// Descriptions come with links, markup and "([source][1])" notes; keep just the words
 	function clean(text) {
 		return String(text).replace(/\(\s*\[[^\]]*\]\[\d+\]\s*\)/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\[\d+\]/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-			.replace(/^\s*\[\d+\]:.*$/gm, '').replace(/-{3,}[\s\S]*$/, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+			.replace(/^\s*\[\d+\]:.*$/gm, '').replace(/-{3,}[\s\S]*$/, '').replace(/\*{1,2}([^*\n]+)\*{1,2}/g, '$1').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
 	}
 
 	return { TABLE, STATUSES, COLUMNS, today, alpha, isDay, splitAuthors, row, fromTable, tidy, upNext, reading, done, byAuthor, find, search, details, appleCovers, bigger, altCover, clean };

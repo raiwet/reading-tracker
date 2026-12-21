@@ -30,3 +30,11 @@ tool still looks and works right. Details are in the main site's
 
 Your data is saved in the browser on raiwet.ca, so it isn't affected by which repo
 serves the page.
+
+## Updating
+
+`docs/index.html` loads this tool's own files with a version tag, like
+`app.js?v=2026-12-21b`. When you change `style.css` or a `.js` file, change the tag
+too (any new text works), so browsers load the new file straight away instead of a
+copy they kept for up to 10 minutes.
+
