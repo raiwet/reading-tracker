@@ -149,7 +149,7 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .tool .book .acts button:not(.icon-btn) { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; }
 .by { margin-top: 0.15rem; font-size: 0.92rem; }
 .tool button.author.author { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 55%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
-.tool button.author.author:hover { background: none; color: var(--brand); }
+.tool button.author.author.author:hover { background: none; color: var(--brand); }
 .rated { display: block; margin-top: 0.15rem; color: var(--brand); letter-spacing: 1px; font-size: 0.9rem; }
 .now .book { padding: 0.9rem; margin-bottom: 0.6rem; border: 0; border-radius: var(--box-radius); background: var(--pill-bg); }
 .now .cover { width: 64px; height: 96px; }
@@ -161,7 +161,7 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .tool .search-row button { flex: none; }
 #find-status { margin: 0.8rem 0 0 !important; }
 .tool button.hit.hit { display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 0; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.tool button.hit.hit:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.hit.hit.hit:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
 .hit > div { flex: 1; min-width: 0; }
 .hit b { display: block; overflow-wrap: anywhere; }
 .hit .muted { display: block; font-size: 0.88rem; }
@@ -180,7 +180,7 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 
 /* Authors */
 .tool button.author-row.author-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 0; padding: 0.75rem 0.2rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.tool button.author-row.author-row:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.author-row.author-row.author-row:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
 .author-row .muted { font-size: 0.88rem; white-space: nowrap; }
 #author-list { margin-top: 1rem; }
 #author-books > h3 { margin: 1.2rem 0 0.2rem; font-size: 1rem; }
