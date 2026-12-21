@@ -198,3 +198,15 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 @media (max-width: 600px) { .tool .book .acts button:not(.icon-btn) { padding: 0 0.7rem; } }
 .tool .now .book button:not(.author) { background: var(--bg); }
 .tool .now .book button:not(.author):hover { background: color-mix(in srgb, var(--brand) 12%, var(--bg)); }
+
+/* Covers: Change cover under the picture, and the choices */
+.cover-col { display: flex; flex: none; flex-direction: column; align-items: center; gap: 0.5rem; }
+.tool .cover-col button { min-height: 34px; padding: 0 0.7rem; font-size: 0.85rem; }
+.cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
+.tool button.pick.pick { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; padding: 0.4rem; border: 2px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; }
+.tool button.pick.pick.pick:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.pick.pick.on { border-color: var(--brand); }
+.pick .cover { width: 88px; height: 132px; }
+.pick small { font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.3; white-space: pre-line; }
+.cover-grid:empty { display: none; }
+#cover-status:empty { display: none; }

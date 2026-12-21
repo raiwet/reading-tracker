@@ -239,9 +239,10 @@
 		box.setAttribute('aria-hidden', 'true');
 		const words = () => box.replaceChildren(el('span', { className: 't', textContent: b.title || '?' }));
 		if (!b.cover) { words(); return box; }
-		const img = el('img', { src: big ? b.cover : b.cover.replace('-L.jpg', '-M.jpg'), alt: '', loading: 'lazy' });
+		const src = APPLE.isApple(b.cover) ? APPLE.sized(b.cover, big ? 600 : 240) : big || b.cover.startsWith('data:') ? b.cover : b.cover.replace('-L.jpg', '-M.jpg');
+		const img = el('img', { src, alt: '', loading: 'lazy' });
 		// If it won't load, Google Books' cover for the same ISBN, then the title
-		const backup = !b.cover.includes('books.google.com') && B.altCover(b.isbn);
+		const backup = !b.cover.includes('books.google.com') && !b.cover.startsWith('data:') && B.altCover(b.isbn);
 		let tried = false;
 		img.addEventListener('error', () => { if (backup && !tried) { tried = true; img.src = backup; } else words(); });
 		img.addEventListener('load', () => { if (img.naturalWidth < 5) words(); });  // a blank stand-in
@@ -458,14 +459,75 @@
 		if (more.description && !$('description').value) $('description').value = more.description;
 		if (more.pages && !$('pages').value) $('pages').value = more.pages;
 		if (more.cover && !formCover) { formCover = more.cover; showCover(); }
+		coverOptions = [more.appleCover, h.cover, more.cover, more.altCover].filter(Boolean);
+		if (more.appleCover) { formCover = more.appleCover; showCover(); return; }  // Apple's is the sharpest
 		// Open Library's cover didn't load here: keep Google's instead
 		const shown = $('cover-preview').querySelector('img');
 		if (more.altCover && formCover !== more.altCover && (!shown || !shown.naturalWidth) && shown && shown.complete) { formCover = more.altCover; showCover(); }
 	}
 
+	// ── Choosing a cover ─────────────────────────
+	// Every cover found for the book, each with its size, plus your own
+
+	const sourceOf = url => url.startsWith('data:') ? 'Your own' : APPLE.isApple(url) ? 'Apple Books' : url.includes('openlibrary') ? 'Open Library' : url.includes('google') ? 'Google Books' : 'Cover';
+	function coverChoice(url) {
+		const label = el('small', { textContent: sourceOf(url) });
+		const pic = cover({ title: $('title').value, cover: url, isbn: '' }, true);
+		const img = pic.querySelector('img');
+		const btn = el('button', { type: 'button', className: 'pick' + (url === formCover ? ' on' : '') }, pic, label);
+		if (img) {
+			img.loading = 'eager';
+			img.addEventListener('load', () => { if (img.naturalWidth > 4) label.textContent = `${sourceOf(url)}\n${img.naturalWidth} × ${img.naturalHeight}`; });
+			img.addEventListener('error', () => { if (url !== formCover) btn.remove(); });  // not there after all
+		}
+		btn.setAttribute('aria-label', `Use the ${sourceOf(url)} cover`);
+		btn.addEventListener('click', () => { formCover = url; showCover(); $('cover-dialog').close(); });
+		return btn;
+	}
+	$('change-cover').addEventListener('click', async () => {
+		const title = $('title').value.trim();
+		const author = B.splitAuthors($('authors').value)[0] || '';
+		const have = [...new Set([formCover, ...coverOptions, B.altCover($('isbn').value.replace(/[^\dXx]/g, ''))].filter(Boolean))];
+		$('cover-grid').replaceChildren(...have.map(coverChoice));
+		$('cover-status').textContent = title ? 'Looking for more covers…' : 'Type the title first to look for covers.';
+		$('cover-dialog').showModal();
+		if (!title) return;
+		const apple = (await B.appleCovers(title, author)).filter(r => r.score >= 1).slice(0, 8).map(r => r.art);
+		const extra = apple.filter(u => !have.includes(u));
+		$('cover-grid').append(...extra.map(coverChoice));
+		$('cover-status').textContent = have.length + extra.length ? 'Tap one to use it.' : 'No covers found. Upload your own, or leave it without one.';
+	});
+	$('no-cover').addEventListener('click', () => { formCover = ''; showCover(); $('cover-dialog').close(); });
+	$('upload-cover').addEventListener('click', () => $('cover-file').click());
+
+	// Your own picture, shrunk to at most 400 by 600 pixels so it fits in a Sheet cell
+	$('cover-file').addEventListener('change', async () => {
+		const file = $('cover-file').files[0];
+		$('cover-file').value = '';
+		if (!file) return;
+		const url = URL.createObjectURL(file);
+		try {
+			const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+			const k = Math.min(1, 400 / img.naturalWidth, 600 / img.naturalHeight);
+			const c = el('canvas', { width: Math.round(img.naturalWidth * k) || 400, height: Math.round(img.naturalHeight * k) || 600 });
+			c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+			let data = '', q = 0.85;
+			do { data = c.toDataURL('image/webp', q); if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 45000 && q > 0.3);
+			if (data.length > 45000) return say('That picture is too detailed to save. Try a smaller one.');
+			formCover = data;
+			showCover();
+			$('cover-dialog').close();
+			say('Using your own cover.');
+		} catch (e) {
+			say('Couldn\u2019t read that picture. Try a different one.');
+		} finally {
+			URL.revokeObjectURL(url);
+		}
+	});
+
 	// ── Adding and editing ───────────────────────
 
-	let editing = null, formCover = '', rating = '';
+	let editing = null, formCover = '', rating = '', coverOptions = [];
 	const status = () => document.querySelector('[name=status]:checked').value;
 	function showStatus() {
 		const s = status();
@@ -516,6 +578,7 @@
 		$('isbn').value = v.isbn || '';
 		formCover = v.cover || '';
 		formOlid = v.olid || '';
+		coverOptions = [];
 		rating = b ? b.rating : '';
 		showStars();
 		showStatus();

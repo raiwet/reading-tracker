@@ -10,6 +10,7 @@ Live at **[raiwet.ca/reading-tracker](https://raiwet.ca/reading-tracker/)**, ser
 | --- | --- |
 | `docs/index.html` | The page |
 | `docs/style.css` | This tool's own styles |
+| `docs/apple.js` | Apple's search (iTunes Search API): large artwork for books, and later movies and TV shows |
 | `docs/books.js` | Books as data: Sheet rows, the book search, and descriptions |
 | `docs/app.js` | The page itself |
 | `docs/icon.svg`, `docs/icon.png` | Its icon (the PNG is for home screens) |

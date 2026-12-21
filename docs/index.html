@@ -9,7 +9,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://covers.openlibrary.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://itunes.apple.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mzstatic.com https://covers.openlibrary.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://itunes.apple.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
 		<meta name="robots" content="noindex">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Reading Tracker</title>
@@ -96,7 +96,10 @@
 				<div class="dialog-head"><h2 id="book-title">New book</h2><button type="button" data-close>Cancel</button></div>
 				<form class="dialog-body" id="book-form" novalidate>
 					<div class="book-top">
-						<span class="cover big" id="cover-preview" aria-hidden="true"></span>
+						<div class="cover-col">
+							<span class="cover big" id="cover-preview" aria-hidden="true"></span>
+							<button type="button" id="change-cover">Change cover</button>
+						</div>
 						<div class="book-top-fields">
 							<div><label for="title">Title</label><input id="title" type="text" autocomplete="off" maxlength="200"></div>
 							<div><label for="authors">Authors</label><input id="authors" type="text" list="author-names" autocomplete="off" maxlength="300" placeholder="Andy Weir"><p class="under muted">Separate more than one with semicolons.</p></div>
@@ -133,6 +136,18 @@
 					<datalist id="categories"></datalist>
 					<datalist id="author-names"></datalist>
 				</form>
+			</dialog>
+
+			<!-- ── Choosing a cover ────────────────── -->
+			<dialog id="cover-dialog" class="wide" aria-labelledby="cover-title">
+				<div class="dialog-head"><h2 id="cover-title">Choose a cover</h2><button type="button" data-close>Cancel</button></div>
+				<div class="dialog-body">
+					<p class="muted" id="cover-status" role="status"></p>
+					<div class="cover-grid" id="cover-grid"></div>
+					<div class="row"><button type="button" id="upload-cover">Upload your own</button><button type="button" class="quiet" id="no-cover">No cover</button></div>
+					<input type="file" id="cover-file" accept="image/*" hidden>
+					<p class="muted under">Bigger numbers are sharper. Your own picture is shrunk to fit the Sheet.</p>
+				</div>
 			</dialog>
 
 			<!-- ── One author's books ──────────────── -->
@@ -177,6 +192,10 @@
 					<p>Not found? Tap <b>Type it in yourself instead</b>. Books with no cover show their title.</p>
 					</section>
 					<section class="part">
+					<h3>Covers</h3>
+					<p>The sharpest cover is picked for you: from Apple Books when it has the same book, otherwise Open Library or Google Books. To pick another, open the book and tap <b>Change cover</b>. It shows every cover found with its size in pixels, bigger being sharper, and <b>Upload your own</b> for a picture from your phone or computer.</p>
+					</section>
+					<section class="part">
 					<h3>Up next and reading</h3>
 					<p><b>Up next</b> lists what you're reading now, then what you want to read, in order. Tap <b>Start</b> to begin one (today becomes its start date), and <b>Finished</b> when you're done; it moves to Read and asks for a rating.</p>
 					<p>To change the order, open a book and tap <b>Read this next</b> to put it at the top.</p>
@@ -212,13 +231,14 @@
 					</section>
 					<section class="part">
 					<h3>Privacy</h3>
-					<p>Your books go only to your own Google Sheet, and are kept on this device so it works offline. What you type in the book search is sent to Open Library, and to Google Books for descriptions it doesn't have; covers load from them too.</p>
+					<p>Your books go only to your own Google Sheet, and are kept on this device so it works offline. What you type in the book search is sent to Open Library, and a book's title and author to Apple and Google Books for covers and descriptions; covers load from them too.</p>
 					</section>
 				</div>
 			</dialog>
 		</main>
 
 		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="apple.js"></script>  <!-- Apple's search, for sharp covers -->
 		<script src="books.js"></script>
 		<script src="app.js"></script>
 	</body>
