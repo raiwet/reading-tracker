@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<!--
+	Reading Tracker
+	What you're reading, what's up next, and what you've read: title, authors, pages,
+	dates, category, rating, description and your notes. Search fills most of it in from
+	Open Library, with covers. Saves on the device first, then to your own Google Sheet,
+	in a tab called "Books" (setup is in the Guide).
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://covers.openlibrary.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
+		<meta name="robots" content="noindex">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<title>Reading Tracker</title>
+		<meta name="description" content="What you're reading, what's next, and what you've read, with covers.">
+
+		<link rel="icon" type="image/png" sizes="192x192" href="icon.png">  <!-- home screens need a PNG -->
+		<link rel="icon" type="image/svg+xml" href="icon.svg">
+		<link rel="apple-touch-icon" href="icon.png">
+		<link rel="stylesheet" href="/assets/tools/2026-12/scroll.css">
+		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
+		<link rel="stylesheet" href="style.css">
+		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+	</head>
+	<body>
+		<nav class="nav" id="site-nav" data-logo></nav>
+
+		<main class="tool">
+			<img class="logo" src="icon.svg" alt="">
+			<h1>Reading Tracker</h1>
+			<div class="choices views" role="radiogroup" aria-label="View">
+				<label><input type="radio" name="view" value="next" checked><span>Up next</span></label>
+				<label><input type="radio" name="view" value="read"><span>Read</span></label>
+				<label><input type="radio" name="view" value="authors"><span>Authors</span></label>
+			</div>
+			<div class="bar">
+				<p class="sync muted" id="sync" role="status"></p>
+			</div>
+
+			<!-- ── Reading now, and up next ────────── -->
+			<section id="view-next">
+				<div class="row top-row"><button type="button" class="main" id="add">Add a book</button></div>
+				<div id="now"></div>
+				<div id="next"></div>
+			</section>
+
+			<!-- ── Read ────────────────────────────── -->
+			<section id="view-read" class="side-split" hidden>
+				<dl class="stats big" id="read-glance"></dl>
+				<div><label for="read-q">Search your books</label><input id="read-q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Title, author, notes…"></div>
+				<div id="read-list"></div>
+				<div class="row"><button type="button" id="read-more" hidden>Show more</button></div>
+				<div class="side" id="read-side">
+					<h2>By year</h2>
+					<div class="bars" id="by-year"></div>
+					<h2 id="by-cat-head">By category</h2>
+					<div class="bars" id="by-cat"></div>
+				</div>
+			</section>
+
+			<!-- ── Authors ─────────────────────────── -->
+			<section id="view-authors" hidden>
+				<div><label for="author-q">Find an author</label><input id="author-q" type="text" autocomplete="off" placeholder="Name"></div>
+				<div id="author-list"></div>
+			</section>
+
+			<div class="foot">
+				<div id="toast-home"><div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div></div>
+				<div class="nudge-row">
+					<div class="nudge" id="nudge" role="note" hidden>
+						<p>Connect a Google Sheet, so your books are saved there and on your other devices.</p>
+						<p><button type="button" class="link" id="nudge-settings">Open Settings</button> · <button type="button" class="link" data-open-guide>How to set it up</button></p>
+						<button type="button" class="nudge-close" id="nudge-close" aria-label="Hide this">×</button>
+					</div>
+				</div>
+				<button type="button" id="open-settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
+			</div>
+
+
+			<!-- ── Finding a book ──────────────────── -->
+			<dialog id="find-dialog" class="wide" aria-labelledby="find-title">
+				<div class="dialog-head"><h2 id="find-title">Add a book</h2><button type="button" data-close>Cancel</button></div>
+				<form class="dialog-body" id="find-form" novalidate>
+					<label for="find-q">Search by title, author or ISBN</label>
+					<div class="search-row"><input id="find-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Project Hail Mary"><button class="main" id="find-go">Search</button></div>
+					<p class="muted" id="find-status" role="status"></p>
+					<div id="hits"></div>
+					<p class="manual"><button type="button" class="link" id="manual">Type it in yourself instead</button></p>
+				</form>
+			</dialog>
+
+			<!-- ── A book ──────────────────────────── -->
+			<dialog id="book-dialog" class="wide" aria-labelledby="book-title">
+				<div class="dialog-head"><h2 id="book-title">New book</h2><button type="button" data-close>Cancel</button></div>
+				<form class="dialog-body" id="book-form" novalidate>
+					<div class="book-top">
+						<span class="cover big" id="cover-preview" aria-hidden="true"></span>
+						<div class="book-top-fields">
+							<div><label for="title">Title</label><input id="title" type="text" autocomplete="off" maxlength="200"></div>
+							<div><label for="authors">Authors</label><input id="authors" type="text" list="author-names" autocomplete="off" maxlength="300" placeholder="Andy Weir"><p class="under muted">Separate more than one with semicolons.</p></div>
+						</div>
+					</div>
+					<fieldset>
+						<legend>Status</legend>
+						<div class="choices" id="status" role="radiogroup" aria-label="Status">
+							<label><input type="radio" name="status" value="To read"><span>Up next</span></label>
+							<label><input type="radio" name="status" value="Reading"><span>Reading</span></label>
+							<label><input type="radio" name="status" value="Read"><span>Read</span></label>
+						</div>
+					</fieldset>
+					<div class="pair">
+						<div id="started-box"><label for="started">Started</label><input id="started" type="date"></div>
+						<div id="finished-box"><label for="finished">Finished</label><input id="finished" type="date"></div>
+					</div>
+					<fieldset id="rating-box">
+						<legend>Rating</legend>
+						<div class="stars" id="stars"><button type="button" class="star" data-star="1" aria-label="1 star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></button><button type="button" class="star" data-star="2" aria-label="2 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></button><button type="button" class="star" data-star="3" aria-label="3 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></button><button type="button" class="star" data-star="4" aria-label="4 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></button><button type="button" class="star" data-star="5" aria-label="5 stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></button></div>
+					</fieldset>
+					<div class="pair">
+						<div><label for="pages">Pages</label><input id="pages" type="text" inputmode="numeric" autocomplete="off"></div>
+						<div><label for="category">Category</label><input id="category" type="text" list="categories" autocomplete="off" maxlength="40" placeholder="Science fiction"></div>
+					</div>
+					<div><label for="notes">Review and notes <span class="muted">(optional)</span></label><textarea id="notes" rows="4" maxlength="5000"></textarea></div>
+					<div><label for="description">Description</label><textarea id="description" rows="5" maxlength="5000"></textarea></div>
+					<div class="pair">
+						<div><label for="published">First published</label><input id="published" type="text" inputmode="numeric" autocomplete="off" maxlength="10"></div>
+						<div><label for="isbn">ISBN <span class="muted">(optional)</span></label><input id="isbn" type="text" inputmode="numeric" autocomplete="off" maxlength="17"></div>
+					</div>
+					<p class="muted" id="book-status" role="status"></p>
+					<div class="row"><button class="main" id="book-go">Add</button><button type="button" id="to-top" hidden>Read this next</button><button type="button" id="delete" hidden>Delete</button></div>
+					<datalist id="categories"></datalist>
+					<datalist id="author-names"></datalist>
+				</form>
+			</dialog>
+
+			<!-- ── One author's books ──────────────── -->
+			<dialog id="author-dialog" class="wide" aria-labelledby="author-title">
+				<div class="dialog-head"><h2 id="author-title">Author</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body" id="author-books"></div>
+			</dialog>
+
+			<!-- ── Settings ────────────────────────── -->
+			<dialog id="settings" class="two-col" aria-labelledby="settings-title">
+				<div class="dialog-head"><h2 id="settings-title">Settings</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+					<h3 style="margin-top: 0">Sync</h3>
+					<p class="muted">Save your books to a Google Sheet of your own. The <button type="button" class="link" data-open-guide>Guide</button> shows how.</p>
+					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
+					<div><label for="url">Script address</label><input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="key">Key</label><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
+					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
+					<p class="muted" id="connect-status" role="status"></p>
+					</section>
+					<section class="part">
+					<h3>Backup</h3>
+					<p class="muted">Your books, as a spreadsheet file.</p>
+					<div class="row"><button type="button" id="export">Download CSV</button></div>
+					</section>
+				</div>
+			</dialog>
+
+			<!-- ── Guide ───────────────────────────── -->
+			<dialog id="guide" class="two-col" aria-labelledby="guide-title">
+				<div class="dialog-head"><h2 id="guide-title">Guide</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+					<h3 style="margin-top: 0">Adding a book</h3>
+					<ol>
+						<li>Tap <b>Add a book</b> and search by title, author or ISBN.</li>
+						<li>Tap the right one. Its cover, title, authors, pages and description fill in.</li>
+						<li>Pick <b>Up next</b>, <b>Reading</b> or <b>Read</b>, check the rest, and tap <b>Add</b>.</li>
+					</ol>
+					<p>Not found? Tap <b>Type it in yourself instead</b>. Books with no cover show their title.</p>
+					</section>
+					<section class="part">
+					<h3>Up next and reading</h3>
+					<p><b>Up next</b> lists what you're reading now, then what you want to read, in order. Tap <b>Start</b> to begin one (today becomes its start date), and <b>Finished</b> when you're done; it moves to Read and asks for a rating.</p>
+					<p>To change the order, open a book and tap <b>Read this next</b> to put it at the top.</p>
+					</section>
+					<section class="part">
+					<h3>Read</h3>
+					<p>Everything you've finished, newest first, grouped by year, with how many books and pages each year. Search finds words in the title, authors, category, notes and description.</p>
+					</section>
+					<section class="part">
+					<h3>Authors</h3>
+					<p>Each author of a book is listed separately. Tap a name, on a book or in <b>Authors</b>, to see only your books by them.</p>
+					</section>
+					<section class="part">
+					<h3>Rating</h3>
+					<p>Tap a star to rate a book you've read, out of 5. Tap the same star again to clear it.</p>
+					</section>
+					<section class="part">
+					<h3>Saving</h3>
+					<p>Everything saves on this device right away, even with no signal, and goes to your Google Sheet when you're online. The line under the title says if anything is waiting.</p>
+					</section>
+					<section class="part">
+					<h3 id="guide-setup">Setting up your Google Sheet</h3>
+					<ol>
+						<li>Make a new Google Sheet, at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Give it any name.</li>
+						<li>Choose <b>Extensions → Apps Script</b>. Delete what's there and paste in the script. <button type="button" id="copy-script" style="display: inline-flex; min-height: 36px; margin-top: 0.4rem">Copy the script</button></li>
+						<li>Save (the disk icon). Pick <b>setup</b> in the list beside <b>Run</b>, then tap Run.</li>
+						<li>Google asks for permission. Choose your account, then <b>Advanced → Go to … (unsafe)</b> and <b>Allow</b>. It says unsafe because Google hasn't reviewed your own script.</li>
+						<li>The <b>Execution log</b> shows <code>Your key: …</code>. Copy the key.</li>
+						<li>Choose <b>Deploy → New deployment</b>. Click the gear and pick <b>Web app</b>. Set <b>Execute as</b> to Me and <b>Who has access</b> to Anyone, then Deploy.</li>
+						<li>Copy the <b>Web app</b> address. Paste it and the key into Settings here, and tap Save.</li>
+					</ol>
+					<p>"Anyone" lets this page reach the script, but nothing happens without your key. Keep the key private. If it ever gets out, run <b>newKey</b> the same way as setup.</p>
+					</section>
+					<section class="part">
+					<h3>Privacy</h3>
+					<p>Your books go only to your own Google Sheet, and are kept on this device so it works offline. What you type in the book search is sent to Open Library, and to Google Books for descriptions it doesn't have; covers load from them too.</p>
+					</section>
+				</div>
+			</dialog>
+		</main>
+
+		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="books.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
