@@ -9,7 +9,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://itunes.apple.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.mzstatic.com https://covers.openlibrary.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://itunes.apple.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://itunes.apple.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://drive.google.com https://*.mzstatic.com https://covers.openlibrary.org https://*.archive.org https://books.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://itunes.apple.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
 		<meta name="robots" content="noindex">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Reading Tracker</title>
@@ -20,7 +20,7 @@
 		<link rel="apple-touch-icon" href="icon.png">
 		<link rel="stylesheet" href="/assets/tools/2026-12/scroll.css">
 		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
-		<link rel="stylesheet" href="style.css?v=2026-12-21b">
+		<link rel="stylesheet" href="style.css?v=2026-12-21c">
 		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
 	</head>
 	<body>
@@ -146,7 +146,7 @@
 					<div class="cover-grid" id="cover-grid"></div>
 					<div class="row"><button type="button" id="upload-cover">Upload your own</button><button type="button" class="quiet" id="no-cover">No cover</button></div>
 					<input type="file" id="cover-file" accept="image/*" hidden>
-					<p class="muted under">Bigger numbers are sharper. Your own picture is shrunk to fit the Sheet.</p>
+					<p class="muted under" id="upload-note">Bigger numbers are sharper.</p>
 				</div>
 			</dialog>
 
@@ -169,6 +169,12 @@
 					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
 					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
 					<p class="muted" id="connect-status" role="status"></p>
+					</section>
+					<section class="part">
+					<h3>Covers</h3>
+					<p class="muted">Covers you upload are saved full size in this folder in your Google Drive. It's made the first time; after that you can move or rename it in Drive and it keeps working.</p>
+					<div><label for="folder">Folder in your Google Drive</label><input id="folder" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="reading-tracker/covers"></div>
+					<p class="muted under">Use / for a folder inside another, like apps/reading-tracker/covers.</p>
 					</section>
 					<section class="part">
 					<h3>Backup</h3>
@@ -194,6 +200,8 @@
 					<section class="part">
 					<h3>Covers</h3>
 					<p>The sharpest cover is picked for you: from Apple Books when it has the same book, otherwise Open Library or Google Books. To pick another, open the book and tap <b>Change cover</b>. It shows every cover found with its size in pixels, bigger being sharper, and <b>Upload your own</b> for a picture from your phone or computer.</p>
+					<p>With sync on, your own covers are saved full size in your Google Drive, in the folder set in Settings (reading-tracker/covers to start). Without sync, they're kept small, in the Sheet.</p>
+					<p><b>Set up before December 2026?</b> Uploading to Drive needs the newer script. In Apps Script, paste in the new script (<b>Copy the script</b> below), save, and run <b>setup</b> again to allow Drive. Then choose <b>Deploy → Manage deployments</b>, the pencil, <b>Version: New version</b>, and <b>Deploy</b>. The address and key stay the same.</p>
 					</section>
 					<section class="part">
 					<h3>Up next and reading</h3>
@@ -222,7 +230,7 @@
 						<li>Make a new Google Sheet, at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Give it any name.</li>
 						<li>Choose <b>Extensions → Apps Script</b>. Delete what's there and paste in the script. <button type="button" id="copy-script" style="display: inline-flex; min-height: 36px; margin-top: 0.4rem">Copy the script</button></li>
 						<li>Save (the disk icon). Pick <b>setup</b> in the list beside <b>Run</b>, then tap Run.</li>
-						<li>Google asks for permission. Choose your account, then <b>Advanced → Go to … (unsafe)</b> and <b>Allow</b>. It says unsafe because Google hasn't reviewed your own script.</li>
+						<li>Google asks for permission, for your Sheets and your Drive (for covers you upload). Choose your account, then <b>Advanced → Go to … (unsafe)</b> and <b>Allow</b>. It says unsafe because Google hasn't reviewed your own script.</li>
 						<li>The <b>Execution log</b> shows <code>Your key: …</code>. Copy the key.</li>
 						<li>Choose <b>Deploy → New deployment</b>. Click the gear and pick <b>Web app</b>. Set <b>Execute as</b> to Me and <b>Who has access</b> to Anyone, then Deploy.</li>
 						<li>Copy the <b>Web app</b> address. Paste it and the key into Settings here, and tap Save.</li>
@@ -231,15 +239,15 @@
 					</section>
 					<section class="part">
 					<h3>Privacy</h3>
-					<p>Your books go only to your own Google Sheet, and are kept on this device so it works offline. What you type in the book search is sent to Open Library, and a book's title and author to Apple and Google Books for covers and descriptions; covers load from them too.</p>
+					<p>Your books go only to your own Google Sheet, and are kept on this device so it works offline. Covers you upload go to your own Google Drive, shared only by their long random links, so the page can show them. What you type in the book search is sent to Open Library, and a book's title and author to Apple and Google Books for covers and descriptions; covers load from them too.</p>
 					</section>
 				</div>
 			</dialog>
 		</main>
 
 		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
-		<script src="apple.js?v=2026-12-21b"></script>  <!-- Apple's search, for sharp covers -->
-		<script src="books.js?v=2026-12-21b"></script>
-		<script src="app.js?v=2026-12-21b"></script>
+		<script src="apple.js?v=2026-12-21c"></script>  <!-- Apple's search, for sharp covers -->
+		<script src="books.js?v=2026-12-21c"></script>
+		<script src="app.js?v=2026-12-21c"></script>
 	</body>
 </html>

@@ -1,6 +1,6 @@
 # Reading Tracker
 
-What you're reading, what's up next, and what you've read: title, authors, pages, start and finish dates, category, rating, description and your review or notes. Searching Open Library fills most of it in, with the cover, and Google Books fills in descriptions it doesn't have. Each author is listed separately, and tapping one shows only your books by them. Saves on the device first, then to your own Google Sheet.
+What you're reading, what's up next, and what you've read: title, authors, pages, start and finish dates, category, rating, description and your review or notes. Searching Open Library fills most of it in, with the cover, and Google Books fills in descriptions it doesn't have. Each author is listed separately, and tapping one shows only your books by them. Saves on the device first, then to your own Google Sheet. Covers you upload go full size to a folder in your Google Drive (set in Settings, reading-tracker/covers to start), saved there by the Sheet's script.
 
 Live at **[raiwet.ca/reading-tracker](https://raiwet.ca/reading-tracker/)**, served by GitHub Pages from `docs/`.
 

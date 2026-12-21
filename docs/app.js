@@ -15,7 +15,7 @@
 	let D;
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
 	D = Object.assign({ books: {}, queue: [], lastSync: 0 }, D || {});
-	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
+	D.settings = Object.assign({ url: '', key: '', folder: 'reading-tracker/covers' }, D.settings || {});
 	for (const id in D.books) D.books[id] = B.tidy(D.books[id]);
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 	const all = () => Object.values(D.books);
@@ -173,6 +173,7 @@
 		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
 	}
 	function fillConnection() {
+		$('folder').value = D.settings.folder || '';
 		$('url').value = D.settings.url;
 		$('key').value = D.settings.key;
 		editingSheet = false;
@@ -184,6 +185,14 @@
 		const at = $(b.dataset.openGuide || 'guide-setup');
 		if (at) at.scrollIntoView({ block: 'start' });
 	}));
+	// The covers folder: a path in Drive, like apps/reading-tracker/covers
+	$('folder').addEventListener('change', () => {
+		const path = $('folder').value.split('/').map(s => s.trim()).filter(Boolean).join('/');
+		D.settings.folder = path || 'reading-tracker/covers';
+		$('folder').value = D.settings.folder;
+		keep();
+		say(`Covers you upload will go in ${D.settings.folder}.`);
+	});
 	$('edit-sheet').addEventListener('click', () => {
 		if (editingSheet) return fillConnection();
 		editingSheet = true;
@@ -239,10 +248,10 @@
 		box.setAttribute('aria-hidden', 'true');
 		const words = () => box.replaceChildren(el('span', { className: 't', textContent: b.title || '?' }));
 		if (!b.cover) { words(); return box; }
-		const src = APPLE.isApple(b.cover) ? APPLE.sized(b.cover, big ? 600 : 240) : big || b.cover.startsWith('data:') ? b.cover : b.cover.replace('-L.jpg', '-M.jpg');
+		const src = APPLE.isApple(b.cover) ? APPLE.sized(b.cover, big ? 600 : 240) : isDrive(b.cover) ? b.cover.replace(/sz=w\d+/, big ? 'sz=w600' : 'sz=w240') : big || b.cover.startsWith('data:') ? b.cover : b.cover.replace('-L.jpg', '-M.jpg');
 		const img = el('img', { src, alt: '', loading: 'lazy' });
 		// If it won't load, Google Books' cover for the same ISBN, then the title
-		const backup = !b.cover.includes('books.google.com') && !b.cover.startsWith('data:') && B.altCover(b.isbn);
+		const backup = !b.cover.includes('books.google.com') && !b.cover.startsWith('data:') && !isDrive(b.cover) && B.altCover(b.isbn);
 		let tried = false;
 		img.addEventListener('error', () => { if (backup && !tried) { tried = true; img.src = backup; } else words(); });
 		img.addEventListener('load', () => { if (img.naturalWidth < 5) words(); });  // a blank stand-in
@@ -260,6 +269,7 @@
 		});
 		return line;
 	}
+	const isDrive = url => /^https:\/\/drive\.google\.com\/thumbnail\?/.test(url || '');
 	const starsText = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
 
 	// ── The lists ────────────────────────────────
@@ -469,7 +479,7 @@
 	// ── Choosing a cover ─────────────────────────
 	// Every cover found for the book, each with its size, plus your own
 
-	const sourceOf = url => url.startsWith('data:') ? 'Your own' : APPLE.isApple(url) ? 'Apple Books' : url.includes('openlibrary') ? 'Open Library' : url.includes('google') ? 'Google Books' : 'Cover';
+	const sourceOf = url => url.startsWith('data:') || isDrive(url) ? 'Your own' : APPLE.isApple(url) ? 'Apple Books' : url.includes('openlibrary') ? 'Open Library' : url.includes('google') ? 'Google Books' : 'Cover';
 	function coverChoice(url) {
 		const label = el('small', { textContent: sourceOf(url) });
 		const pic = cover({ title: $('title').value, cover: url, isbn: '' }, true);
@@ -490,6 +500,7 @@
 		const have = [...new Set([formCover, ...coverOptions, B.altCover($('isbn').value.replace(/[^\dXx]/g, ''))].filter(Boolean))];
 		$('cover-grid').replaceChildren(...have.map(coverChoice));
 		$('cover-status').textContent = title ? 'Looking for more covers…' : 'Type the title first to look for covers.';
+		$('upload-note').textContent = connected() ? `Bigger numbers are sharper. Your own is saved full size in ${D.settings.folder || 'reading-tracker/covers'} in your Google Drive.` : 'Bigger numbers are sharper. Your own is kept small, in the Sheet; with sync on, it would be saved full size in your Google Drive.';
 		$('cover-dialog').showModal();
 		if (!title) return;
 		const apple = (await B.appleCovers(title, author)).filter(r => r.score >= 1).slice(0, 8).map(r => r.art);
@@ -500,29 +511,63 @@
 	$('no-cover').addEventListener('click', () => { formCover = ''; showCover(); $('cover-dialog').close(); });
 	$('upload-cover').addEventListener('click', () => $('cover-file').click());
 
-	// Your own picture, shrunk to at most 400 by 600 pixels so it fits in a Sheet cell
+	// Your own picture. With sync on it goes to your Google Drive, up to 1600 pixels tall; without,
+	// it's shrunk to at most 400 by 600 so it fits in a Sheet cell.
+	const shrink = (img, w, h) => {
+		const k = Math.min(1, w / img.naturalWidth, h / img.naturalHeight);
+		const c = el('canvas', { width: Math.round(img.naturalWidth * k) || w, height: Math.round(img.naturalHeight * k) || h });
+		c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+		return c;
+	};
+	async function toDrive(canvas) {
+		const data = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+		const name = `${($('title').value.trim() || 'cover').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.jpg`;
+		const answer = await fetch(D.settings.url, { method: 'POST', body: JSON.stringify({ key: D.settings.key, upload: { folder: D.settings.folder || 'reading-tracker/covers', type: 'image/jpeg', name, data } }) }).then(r => r.json());
+		if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : answer.error || 'failed');
+		if (!answer.file || !answer.file.id) throw new Error('old script');  // a script from before uploads
+		return `https://drive.google.com/thumbnail?id=${encodeURIComponent(answer.file.id)}&sz=w1200`;
+	}
+	function small(img) {
+		const c = shrink(img, 400, 600);
+		let data = '', q = 0.85;
+		do { data = c.toDataURL('image/webp', q); if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 45000 && q > 0.3);
+		return data.length > 45000 ? '' : data;
+	}
 	$('cover-file').addEventListener('change', async () => {
 		const file = $('cover-file').files[0];
 		$('cover-file').value = '';
 		if (!file) return;
 		const url = URL.createObjectURL(file);
-		try {
-			const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-			const k = Math.min(1, 400 / img.naturalWidth, 600 / img.naturalHeight);
-			const c = el('canvas', { width: Math.round(img.naturalWidth * k) || 400, height: Math.round(img.naturalHeight * k) || 600 });
-			c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-			let data = '', q = 0.85;
-			do { data = c.toDataURL('image/webp', q); if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 45000 && q > 0.3);
-			if (data.length > 45000) return say('That picture is too detailed to save. Try a smaller one.');
-			formCover = data;
-			showCover();
-			$('cover-dialog').close();
-			say('Using your own cover.');
-		} catch (e) {
-			say('Couldn\u2019t read that picture. Try a different one.');
-		} finally {
+		let img;
+		try { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); } catch (e) {
 			URL.revokeObjectURL(url);
+			return say('Couldn\u2019t read that picture. Try a different one.');
 		}
+		let saved = '', said = '';
+		if (connected() && navigator.onLine) {
+			$('cover-status').textContent = 'Saving it to your Google Drive…';
+			$('upload-cover').disabled = true;
+			try {
+				saved = await toDrive(shrink(img, 1600, 1600 * 1.6));
+				said = `Saved to ${D.settings.folder || 'reading-tracker/covers'} in your Google Drive.`;
+			} catch (err) {
+				said = err.message === 'old script' ? 'Your Sheet\u2019s script needs updating to save covers to Drive (the Guide shows how), so this one is kept small for now.'
+					: err.message === 'key' ? 'The key wasn\u2019t accepted, so this cover is kept small for now.'
+					: /permission|authoriz|access/i.test(err.message) ? 'The script needs permission for Drive: run setup again in Apps Script. This cover is kept small for now.'
+					: 'Couldn\u2019t reach your Google Drive, so this cover is kept small for now.';
+			}
+			$('upload-cover').disabled = false;
+		}
+		if (!saved) {
+			saved = small(img);
+			if (!saved) { URL.revokeObjectURL(url); return say('That picture is too detailed to keep. Try a smaller one.'); }
+			said = said || 'Using your own cover. It\u2019s kept small, in the Sheet; with sync on it would go to your Google Drive at full size.';
+		}
+		URL.revokeObjectURL(url);
+		formCover = saved;
+		showCover();
+		$('cover-dialog').close();
+		say(said);
 	});
 
 	// ── Adding and editing ───────────────────────
