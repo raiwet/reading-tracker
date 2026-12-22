@@ -20,11 +20,16 @@ test('the covers folder is the same on every device', async ({ page, device }) =
 	await page.goto('./');
 	await connect(page, key);
 	await page.click('#open-settings');
+	await expect(page.locator('#folder')).toHaveAttribute('readonly', '');  // locked until Edit
+	await page.click('#folder-edit');
 	await page.fill('#folder', 'apps/books/covers');
-	await page.press('#folder', 'Tab');
+	await page.click('#folder-save');
+	await expect(page.locator('#folder-status')).toContainText('on every device');
 	await expect.poll(async () => JSON.stringify(await sheet.dump())).toContain('apps/books/covers');
 	const other = await device();
 	await other.goto('./');
 	await connect(other, key);
 	await expect.poll(async () => (await stored(other, 'reading-tracker')).settings.folder).toBe('apps/books/covers');
+	await other.click('#open-settings');
+	await expect(other.locator('#folder')).toHaveValue('apps/books/covers');
 });

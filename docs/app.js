@@ -53,7 +53,7 @@
 			const set = tables[SETTINGS], row = set && (set.rows || []).find(r => r[0] === 'Covers folder');
 			if (row && String(row[1] || '').trim() && !D.queue.some(op => op.type === 'settings')) {
 				D.settings.folder = String(row[1]).trim();
-				if (document.activeElement !== $('folder')) $('folder').value = D.settings.folder;
+				if (!editingFolder) $('folder').value = D.settings.folder;
 			}
 			// What the Sheet has, with any changes made while this was happening on top
 			const fresh = B.fromTable(tables[B.TABLE]);
@@ -156,7 +156,9 @@
 		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
 	}
 	function fillConnection() {
-		$('folder').value = D.settings.folder || '';
+		$('folder').value = D.settings.folder || DEFAULT_FOLDER;
+		editingFolder = false;
+		showFolder();
 		$('url').value = D.settings.url;
 		$('key').value = D.settings.key;
 		editingSheet = false;
@@ -168,15 +170,34 @@
 		const at = $(b.dataset.openGuide || 'guide-setup');
 		if (at) at.scrollIntoView({ block: 'start' });
 	}));
-	// The covers folder: a path in Drive, like apps/reading-tracker/covers
-	$('folder').addEventListener('change', () => {
-		const path = $('folder').value.split('/').map(s => s.trim()).filter(Boolean).join('/');
-		D.settings.folder = path || DEFAULT_FOLDER;
-		$('folder').value = D.settings.folder;
+	// The covers folder: a path in Drive, like apps/reading-tracker/covers. Locked until you tap
+	// Edit; Save sends it to the Sheet, so every device uses the same folder.
+	let editingFolder = false;
+	function showFolder(message) {
+		$('folder').readOnly = !editingFolder;
+		$('folder').classList.toggle('locked', !editingFolder);
+		$('folder-save').disabled = !editingFolder;
+		$('folder-edit').textContent = editingFolder ? 'Cancel' : 'Edit';
+		$('folder-status').textContent = message !== undefined ? message : connected() ? 'Every device uses this folder.' : 'Connect a Google Sheet to use this folder on every device.';
+	}
+	$('folder-edit').addEventListener('click', () => {
+		editingFolder = !editingFolder;
+		if (!editingFolder) $('folder').value = D.settings.folder || DEFAULT_FOLDER;  // Cancel: back to what's saved
+		showFolder(editingFolder ? 'Change the folder, then tap Save.' : undefined);
+		if (editingFolder) $('folder').focus();
+	});
+	function saveFolder() {
+		const path = $('folder').value.split('/').map(s => s.trim()).filter(Boolean).join('/') || DEFAULT_FOLDER;
+		D.settings.folder = path;
+		$('folder').value = path;
+		editingFolder = false;
 		queue({ type: 'settings' });  // to the Sheet, so every device uses the same folder
 		sync();
-		say(`Covers you upload will go in ${D.settings.folder}, on every device.`);
-	});
+		showFolder(connected() ? `Saved. Covers you upload will go in ${path}, on every device.` : `Saved on this device. Connect a Google Sheet to use it on every device.`);
+	}
+	$('folder-save').addEventListener('click', saveFolder);
+	$('folder').addEventListener('keydown', e => { if (e.key === 'Enter' && editingFolder) { e.preventDefault(); saveFolder(); } });
+
 	$('edit-sheet').addEventListener('click', () => {
 		if (editingSheet) return fillConnection();
 		editingSheet = true;
