@@ -1,5 +1,5 @@
 // The Reading Tracker's tests
-import { test, expect, trackerTests, stored } from '../.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored, sheet, connect } from '../.site/tests/kit/common.mjs';
 
 async function add(page, title) {
 	await page.click('label:has(input[value="next"])');
@@ -13,3 +13,18 @@ async function add(page, title) {
 const titles = async page => Object.values((await stored(page, 'reading-tracker'))?.books || {}).map(b => b.title);
 
 trackerTests({ name: 'Reading Tracker', store: 'reading-tracker', backup: 'safety', add, labels: titles });
+
+test('the covers folder is the same on every device', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./');
+	await connect(page, key);
+	await page.click('#open-settings');
+	await page.fill('#folder', 'apps/books/covers');
+	await page.press('#folder', 'Tab');
+	await expect.poll(async () => JSON.stringify(await sheet.dump())).toContain('apps/books/covers');
+	const other = await device();
+	await other.goto('./');
+	await connect(other, key);
+	await expect.poll(async () => (await stored(other, 'reading-tracker')).settings.folder).toBe('apps/books/covers');
+});

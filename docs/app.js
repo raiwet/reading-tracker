@@ -32,9 +32,12 @@
 	const connected = () => SY.connected();  // to a Sheet, or a file
 	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
 
+	const SETTINGS = 'Reading settings', DEFAULT_FOLDER = 'reading-tracker/covers';  // its own tab, so it can't clash with another tracker's
 	function toSheet(op) {
 		if (op.type === 'save') return D.books[op.id] && { action: 'save', table: B.TABLE, headers: headers(B.COLUMNS), formats: formats(B.COLUMNS), rows: [B.row(D.books[op.id])] };
 		if (op.type === 'delete') return { action: 'delete', table: B.TABLE, id: 'Book ID', ids: [op.id] };
+		// Settings every device shares: the covers folder
+		if (op.type === 'settings') return { action: 'save', table: SETTINGS, headers: ['Setting', 'Value'], formats: ['@', '@'], rows: [['Covers folder', D.settings.folder || DEFAULT_FOLDER]] };
 	}
 
 	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
@@ -44,8 +47,14 @@
 		data: () => D, keep,
 		conn: { get: () => D.settings },
 		toOps: toSheet,
-		pull: () => [B.TABLE],
+		pull: () => [B.TABLE, SETTINGS],
 		apply(tables) {
+			// The covers folder from the Sheet, unless it was just changed here and is still on its way
+			const set = tables[SETTINGS], row = set && (set.rows || []).find(r => r[0] === 'Covers folder');
+			if (row && String(row[1] || '').trim() && !D.queue.some(op => op.type === 'settings')) {
+				D.settings.folder = String(row[1]).trim();
+				if (document.activeElement !== $('folder')) $('folder').value = D.settings.folder;
+			}
 			// What the Sheet has, with any changes made while this was happening on top
 			const fresh = B.fromTable(tables[B.TABLE]);
 			for (const op of D.queue) {
@@ -54,7 +63,7 @@
 			}
 			D.books = fresh;
 		},
-		everything: () => Object.keys(D.books).map(id => ({ type: 'save', id })),
+		everything: () => Object.keys(D.books).map(id => ({ type: 'save', id })).concat((D.settings.folder || DEFAULT_FOLDER) !== DEFAULT_FOLDER ? [{ type: 'settings' }] : []),
 		render: () => { render(); },
 		shown: () => { $('nudge').hidden = connected() || nudgeClosed; },
 	});
@@ -162,10 +171,11 @@
 	// The covers folder: a path in Drive, like apps/reading-tracker/covers
 	$('folder').addEventListener('change', () => {
 		const path = $('folder').value.split('/').map(s => s.trim()).filter(Boolean).join('/');
-		D.settings.folder = path || 'reading-tracker/covers';
+		D.settings.folder = path || DEFAULT_FOLDER;
 		$('folder').value = D.settings.folder;
-		keep();
-		say(`Covers you upload will go in ${D.settings.folder}.`);
+		queue({ type: 'settings' });  // to the Sheet, so every device uses the same folder
+		sync();
+		say(`Covers you upload will go in ${D.settings.folder}, on every device.`);
 	});
 	$('edit-sheet').addEventListener('click', () => {
 		if (editingSheet) return fillConnection();
