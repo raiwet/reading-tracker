@@ -25,16 +25,11 @@
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 	const all = () => Object.values(D.books);
 
-	function queue(op) {
-		D.queue = D.queue.filter(o => !(o.id && o.id === op.id));
-		D.queue.push(op);
-		keep();
-	}
+	const queue = (op, later) => SY.queue(op, later);  // waits for the next sync (sync.js)
 
 	// ── Syncing with the Sheet ───────────────────
 
-	let syncing = false, again = false, problem = '';
-	const connected = () => !!(D.settings.url && D.settings.key);
+	const connected = () => SY.connected();  // to a Sheet, or a file
 	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
 
 	function toSheet(op) {
@@ -42,57 +37,30 @@
 		if (op.type === 'delete') return { action: 'delete', table: B.TABLE, id: 'Book ID', ids: [op.id] };
 	}
 
-	// Tells apart being offline from the Sheet not answering (a wrong address, or not shared with Anyone)
-	const reach = (url, options) => fetch(url, options).catch(() => { throw new Error(navigator.onLine ? 'unreachable' : 'offline'); });
-	async function sync() {
-		if (!connected()) return showSync();
-		if (syncing) { again = true; return; }
-		syncing = true;
-		problem = '';
-		showSync();
-		const sent = D.queue.slice();
-		try {
-			const answer = await reach(D.settings.url, {
-				method: 'POST',  // sent as plain text, which Google's servers accept from any site
-				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [B.TABLE] }),
-			}).then(r => r.json());
-			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
-			D.queue = D.queue.filter(op => !sent.includes(op));
+	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
+	// how changes become rows (toSheet) and how what comes back is merged in (apply).
+	const SY = ToolSync({
+		tool: 'reading-tracker', name: 'Reading Tracker',
+		data: () => D, keep,
+		conn: { get: () => D.settings },
+		toOps: toSheet,
+		pull: () => [B.TABLE],
+		apply(tables) {
 			// What the Sheet has, with any changes made while this was happening on top
-			const fresh = B.fromTable(answer.tables[B.TABLE]);
+			const fresh = B.fromTable(tables[B.TABLE]);
 			for (const op of D.queue) {
 				if (op.type === 'save' && D.books[op.id]) fresh[op.id] = D.books[op.id];
 				if (op.type === 'delete') delete fresh[op.id];
 			}
 			D.books = fresh;
-			D.lastSync = Date.now();
-			keep();
-			render();
-		} catch (err) {
-			problem = err instanceof SyntaxError ? 'not data' : err.message || 'something went wrong';  // SyntaxError: a web page came back, not data
-			if (!['key', 'offline', 'unreachable', 'not data'].includes(problem)) console.error(err);
-		} finally {
-			syncing = false;
-			showSync();
-			if (again) { again = false; sync(); }
-		}
-	}
+		},
+		everything: () => Object.keys(D.books).map(id => ({ type: 'save', id })),
+		render: () => { render(); },
+		shown: () => { $('nudge').hidden = connected() || nudgeClosed; },
+	});
+	const sync = () => SY.run();
 
-	function showSync() {
-		if (window.Safety) Safety.report({ connected: connected(), waiting: D.queue.length, problem, retry: sync });  // warns at the top if changes are stuck
-		const waiting = D.queue.length, changes = waiting === 1 ? '1 change' : `${waiting} changes`;
-		let text;
-		if (!connected()) text = 'Saved on this device only. Turn on sync in Settings.';
-		else if (syncing) text = 'Syncing…';
-		else if (problem === 'key') text = 'Not syncing: the key is wrong. Check it in Settings.';
-		else if (problem === 'not data') text = 'Not syncing: the address sent back a web page, not data. Check that it ends in /exec and the script is deployed with access for Anyone.';
-		else if (problem === 'unreachable') text = 'Couldn\u2019t sync. Check the address in Settings, and that the script is deployed with access for Anyone.';
-		else if (problem === 'offline') text = waiting ? `Offline. ${changes} will sync when you're back online.` : 'Offline. Showing what\u2019s on this device.';
-		else if (problem) text = `Couldn't sync: ${problem}.`;
-		else text = waiting ? `${changes} waiting to sync.` : 'Synced.';
-		$('sync').textContent = text;
-		$('nudge').hidden = connected() || nudgeClosed;
-	}
+	const showSync = () => SY.show();
 
 	// ── Messages ─────────────────────────────────
 
@@ -168,14 +136,14 @@
 
 	let editingSheet = false;
 	function showConnection(message) {
-		const on = connected(), locked = on && !editingSheet;
+		const on = SY.sheetOn(), locked = on && !editingSheet;  // the Sheet itself, whichever place is chosen
 		for (const id of ['url', 'key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
 		$('connect').disabled = locked;
 		$('edit-sheet').disabled = !on;
 		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
 		$('disconnect').hidden = !(on && editingSheet);
-		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && problem && problem !== 'offline' ? ' trouble' : '');
-		$('sheet-state-text').textContent = !on ? 'Not connected' : problem === 'key' ? 'Key not accepted' : problem && problem !== 'offline' ? 'Connected, but not syncing' : problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
+		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && SY.problem && SY.problem !== 'offline' ? ' trouble' : '');
+		$('sheet-state-text').textContent = !on ? 'Not connected' : SY.problem === 'key' ? 'Key not accepted' : SY.problem && SY.problem !== 'offline' ? 'Connected, but not syncing' : SY.problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
 		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
 	}
 	function fillConnection() {
@@ -213,7 +181,7 @@
 		editingSheet = false;
 		showConnection('Connecting…');
 		await sync();
-		showConnection(problem ? $('sync').textContent : done);
+		showConnection(SY.problem ? $('sync').textContent : done);
 	}
 	$('connect').addEventListener('click', () => {
 		const url = $('url').value.trim(), key = $('key').value.trim();
@@ -224,7 +192,7 @@
 	$('disconnect').addEventListener('click', () => {
 		Object.assign(D.settings, { url: '', key: '' });
 		keep();
-		problem = '';
+		SY.problem = '';
 		fillConnection();
 		showConnection('Sync is off on this device. Your books stay here, and in what was already synced.');
 		showSync();
@@ -506,7 +474,7 @@
 		const have = [...new Set([formCover, ...coverOptions, B.altCover($('isbn').value.replace(/[^\dXx]/g, ''))].filter(Boolean))];
 		$('cover-grid').replaceChildren(...have.map(coverChoice));
 		$('cover-status').textContent = title ? 'Looking for more covers…' : 'Type the title first to look for covers.';
-		$('upload-note').textContent = connected() ? `Bigger numbers are sharper. Your own is saved full size in ${D.settings.folder || 'reading-tracker/covers'} in your Google Drive.` : 'Bigger numbers are sharper. Your own is kept small, in the Sheet; with sync on, it would be saved full size in your Google Drive.';
+		$('upload-note').textContent = SY.sheetOn() ? `Bigger numbers are sharper. Your own is saved full size in ${D.settings.folder || 'reading-tracker/covers'} in your Google Drive.` : 'Bigger numbers are sharper. Your own is kept small, in the Sheet; with sync on, it would be saved full size in your Google Drive.';
 		$('cover-dialog').showModal();
 		if (!title) return;
 		const apple = (await B.appleCovers(title, author)).filter(r => r.score >= 1).slice(0, 8).map(r => r.art);
@@ -550,7 +518,7 @@
 			return say('Couldn\u2019t read that picture. Try a different one.');
 		}
 		let saved = '', said = '';
-		if (connected() && navigator.onLine) {
+		if (SY.sheetOn() && navigator.onLine) {  // covers go to Drive through the Sheet's script
 			$('cover-status').textContent = 'Saving it to your Google Drive…';
 			$('upload-cover').disabled = true;
 			try {
