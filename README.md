@@ -38,3 +38,15 @@ serves the page.
 too (any new text works), so browsers load the new file straight away instead of a
 copy they kept for up to 10 minutes.
 
+## Tests
+
+The tests check that it opens without errors, saves (with a second copy on the device), syncs to a Sheet and on to a second device, restores from a backup and an earlier copy, and works offline. They run on GitHub after every push.
+
+To run them on your own computer (needs Node):
+
+```
+git clone https://github.com/raiwet/raiwet.github.io .site
+npm ci
+npx playwright install chromium
+npx playwright test
+```
