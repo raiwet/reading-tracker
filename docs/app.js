@@ -1,10 +1,6 @@
 (function () {
-	const $ = id => document.getElementById(id);
+	const { $, el, newId, niceDate, pencilButton, say, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
 	const today = Books.today;
-	const niceDate = d => new Date(d + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: d.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
-	const uuid = () => crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-	const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-	const PENCIL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 	const plural = (n, one, many) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many || one + 's'}`;
 	const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 
@@ -65,111 +61,31 @@
 		},
 		everything: () => Object.keys(data.books).map(id => ({ type: 'save', id })).concat((data.settings.folder || DEFAULT_FOLDER) !== DEFAULT_FOLDER ? [{ type: 'settings' }] : []),
 		render: () => { render(); },
-		shown: () => { $('nudge').hidden = connected() || nudgeClosed; },
+		shown: () => connectionPart.showNudge(),
 	});
 	const sync = () => syncer.run();
 
 	const showSync = () => syncer.show();
 
-	// ── Messages ─────────────────────────────────
+	// ── Settings ─────────────────────────────────
 
-	// Messages pop up at the bottom for a few seconds, longer if there's more to read; a deletion offers Undo.
-	let toastTimer;
-	function say(text, undo) {
-		if (!text) return;
-		const toast = $('toast');
-		clearTimeout(toastTimer);
-		$('toast-text').textContent = text;
-		$('toast-undo').hidden = !undo;
-		$('toast-undo').onclick = () => { hide(); undo(); };
-		// An open pop-up blocks taps outside it, so the toast goes inside the top one (or back under the page)
-		const host = [...document.querySelectorAll('dialog[open]')].pop() || $('toast-home');
-		if (toast.parentElement !== host) { toast.classList.remove('show'); host.append(toast); }
-		requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
-		const hide = () => toast.classList.remove('show');
-		toastTimer = setTimeout(hide, Math.min(8000, (undo ? 6000 : 3000) + text.length * 30));
-	}
-
-	// ── A bubble above Settings until a Sheet is connected ──
-
-	let nudgeClosed = false;
-	$('nudge-close').addEventListener('click', () => { nudgeClosed = true; $('nudge').hidden = true; });
-	$('nudge-settings').addEventListener('click', () => $('open-settings').click());
-
-	// ── Pop-ups ──────────────────────────────────
-
-	// Opening a pop-up focuses the pop-up itself, so Done isn't highlighted
-	const showModal = HTMLDialogElement.prototype.showModal;
-	HTMLDialogElement.prototype.showModal = function () {
-		showModal.call(this);
-		this.tabIndex = -1;
-		this.focus({ preventScroll: true });
-	};
-
-	// iPhone: keep pop-ups above the keyboard, and their header (with Done) in view
-	(function () {
-		const viewport = window.visualViewport;
-		if (viewport) {
-			const fitDialogs = () => {
-				document.documentElement.style.setProperty('--vh', viewport.height + 'px');
-				const keyboard = viewport.height < innerHeight - 80;
-				document.querySelectorAll('dialog[open]').forEach(d => {
-					if (keyboard) Object.assign(d.style, { top: viewport.offsetTop + 8 + 'px', bottom: 'auto', margin: '0 auto', maxHeight: viewport.height - 16 + 'px' });
-					else Object.assign(d.style, { top: '', bottom: '', margin: '', maxHeight: '' });
-					const f = d.querySelector(':focus');
-					if (keyboard && f && f.matches('input, textarea, select')) { d.scrollTop = 0; f.scrollIntoView({ block: 'nearest' }); }
-				});
-			};
-			viewport.addEventListener('resize', fitDialogs);
-			viewport.addEventListener('scroll', fitDialogs);
-			fitDialogs();
-		}
-		document.querySelectorAll('dialog').forEach(d => {
-			d.addEventListener('scroll', () => { if (d.scrollTop) d.scrollTop = 0; });
-			d.addEventListener('focusin', e => {
-				const body = d.querySelector('.dialog-body');
-				if (body && body.contains(e.target)) setTimeout(() => { d.scrollTop = 0; e.target.scrollIntoView({ block: 'nearest' }); }, 300);
-			});
-		});
-	})();
-
-	document.querySelectorAll('dialog').forEach(d => {
-		d.querySelector('[data-close]').addEventListener('click', () => d.close());
-		d.addEventListener('click', e => { if (e.target === d) d.close(); });  // tapping outside
-	});
-	$('open-guide').addEventListener('click', () => $('guide').showModal());
-	$('open-settings').addEventListener('click', () => { fillConnection(); $('settings').showModal(); });
+	$('open-settings').addEventListener('click', () => { fillFolder(); connectionPart.fill(); $('settings').showModal(); });
 
 	// ── The Sheet connection ─────────────────────
 	// Once connected, the address and key are locked until you tap Edit.
 
-	let editingSheet = false;
-	function showConnection(message) {
-		const connected = syncer.sheetOn(), locked = connected && !editingSheet;  // the Sheet itself, whichever place is chosen
-		for (const id of ['sheet-url', 'sheet-key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
-		$('connect').disabled = locked;
-		$('edit-sheet').disabled = !connected;
-		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
-		$('disconnect').hidden = !(connected && editingSheet);
-		$('sheet-state').className = 'sheet-state' + (connected ? ' on' : '') + (connected && syncer.problem && syncer.problem !== 'offline' ? ' trouble' : '');
-		$('sheet-state-text').textContent = !connected ? 'Not connected' : syncer.problem === 'key' ? 'Key not accepted' : syncer.problem && syncer.problem !== 'offline' ? 'Connected, but not syncing' : syncer.problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
-		$('connect-status').textContent = message !== undefined ? message : connected ? $('sync-status').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
-	}
-	function fillConnection() {
+	const connectionPart = connectionSettings({
+		syncer,
+		get: () => data.settings,
+		set: changed => { Object.assign(data.settings, changed); keep(); },
+		syncing: 'Your books are syncing', staying: 'Your books stay here',
+		shown: () => { if (!editingFolder) showFolder(); },  // it says whether other devices use the folder
+	});
+	function fillFolder() {
 		$('folder').value = data.settings.folder || DEFAULT_FOLDER;
 		editingFolder = false;
 		showFolder();
-		$('sheet-url').value = data.settings.url;
-		$('sheet-key').value = data.settings.key;
-		editingSheet = false;
-		showConnection();
 	}
-	document.querySelectorAll('[data-open-guide]').forEach(b => b.addEventListener('click', () => {
-		$('settings').close();
-		$('guide').showModal();
-		const at = $(b.dataset.openGuide || 'guide-setup');
-		if (at) at.scrollIntoView({ block: 'start' });
-	}));
 	// The covers folder: a path in Drive, like apps/reading-tracker/covers. Locked until you tap
 	// Edit; Save sends it to the Sheet, so every device uses the same folder.
 	let editingFolder = false;
@@ -197,55 +113,6 @@
 	}
 	$('folder-save').addEventListener('click', saveFolder);
 	$('folder').addEventListener('keydown', e => { if (e.key === 'Enter' && editingFolder) { e.preventDefault(); saveFolder(); } });
-
-	$('edit-sheet').addEventListener('click', () => {
-		if (editingSheet) return fillConnection();
-		editingSheet = true;
-		showConnection('Change the address or key, then tap Save.');
-		$('sheet-url').focus();
-	});
-	async function connect(url, key, done) {
-		Object.assign(data.settings, { url, key });
-		// Everything here goes up to the Sheet
-		for (const id of Object.keys(data.books)) if (!data.queue.some(o => o.id === id)) data.queue.push({ type: 'save', id });
-		keep();
-		editingSheet = false;
-		showConnection('Connecting…');
-		await sync();
-		showConnection(syncer.problem ? $('sync-status').textContent : done);
-	}
-	$('connect').addEventListener('click', async () => {
-		const url = $('sheet-url').value.trim(), key = $('sheet-key').value.trim();
-		if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return showConnection('That address doesn\u2019t look right. It starts with https://script.google.com/macros/s/ and ends with /exec.');
-		if (!key) return showConnection('Paste in the key too.');
-		showConnection('Checking the Sheet…');
-		if (!(await syncer.checkSheet(url, key))) return showConnection('Not connected. Nothing was changed in that Sheet.');  // another tracker's Sheet, and you said no
-		connect(url, key, 'Connected. Your books are syncing.');
-	});
-	$('disconnect').addEventListener('click', () => {
-		Object.assign(data.settings, { url: '', key: '' });
-		keep();
-		syncer.problem = '';
-		fillConnection();
-		showConnection('Sync is off on this device. Your books stay here, and in what was already synced.');
-		showSync();
-	});
-
-	$('copy-script').addEventListener('click', async () => {
-		const button = $('copy-script');
-		try {
-			const text = fetch('/assets/js/projects/2026-12b/sheet-script.gs').then(r => { if (!r.ok) throw new Error(); return r.text(); });
-			// Safari needs the copy to start right at the tap, so it's given the download to wait for
-			if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })]);
-			else await navigator.clipboard.writeText(await text);
-			button.textContent = 'Copied';
-		} catch (e) {
-			button.textContent = 'Couldn\u2019t copy';
-			open('/assets/js/projects/2026-12b/sheet-script.gs', '_blank', 'noopener');
-		}
-		setTimeout(() => { button.textContent = 'Copy the script'; }, 2000);
-	});
-
 
 	// ── Covers and authors ───────────────────────
 
@@ -282,9 +149,7 @@
 	// ── The lists ────────────────────────────────
 
 	function bookRow(book, kind) {
-		const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL_ICON });
-		pencil.setAttribute('aria-label', `Edit ${book.title}`);
-		pencil.addEventListener('click', () => openBook(book.id));
+		const pencil = pencilButton(`Edit ${book.title}`, () => openBook(book.id));
 		const acts = el('div', { className: 'book-actions' });
 		const info = [];
 		if (book.status === 'Reading') {
@@ -641,12 +506,7 @@
 	}
 	let formOpenLibraryId = '';
 
-	function showProblem(text, box) {
-		$('book-status').textContent = text;
-		$('book-status').classList.toggle('error', !!text);
-		document.querySelectorAll('#book-form .bad').forEach(x => x.classList.remove('bad'));
-		if (box) { box.classList.add('bad'); box.focus(); }
-	}
+	const showProblem = formProblem('book');  // said in the pop-up itself, beside the box it's about
 
 	$('book-form').addEventListener('submit', e => {
 		e.preventDefault();
@@ -659,7 +519,7 @@
 		if (started && finished && finished < started) return showProblem('Finished is before Started.', $('finished'));
 		const before = editing && data.books[editing];
 		const book = Books.tidy({
-			id: editing || uuid(), status: newStatus, title, authors: Books.splitAuthors($('authors').value), pages: pagesText ? Number(pagesText) : '',
+			id: editing || newId(), status: newStatus, title, authors: Books.splitAuthors($('authors').value), pages: pagesText ? Number(pagesText) : '',
 			started, finished, category: $('category').value.trim().replace(/\s+/g, ' '), rating: newStatus === 'Read' ? rating : (before ? before.rating : ''),
 			description: $('description').value.trim(), notes: $('notes').value.trim(), published: $('published').value.trim(), isbn: $('isbn').value.replace(/[^\dXx]/g, ''),
 			cover: formCover, olid: before ? before.olid : formOpenLibraryId, order: before ? before.order : nextOrder(), added: before ? before.added : new Date().toISOString(),
@@ -694,11 +554,7 @@
 	});
 
 	$('export').addEventListener('click', () => {
-		const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-		const lines = [Books.COLUMNS.map(c => c[0])].concat(allBooks().map(Books.row));
-		const link = el('a', { href: URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `books-${today()}.csv` });
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+		downloadCsv([Books.COLUMNS.map(c => c[0])].concat(allBooks().map(Books.row)), `books-${today()}.csv`);
 	});
 
 	// ── Starting up ──────────────────────────────
@@ -706,6 +562,5 @@
 	render();
 	showSync();
 	sync();
-	addEventListener('online', sync);
-	document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - data.lastSync > 60000) sync(); });
+	keepSyncing(syncer, () => data.lastSync);
 })();
