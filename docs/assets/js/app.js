@@ -1,5 +1,5 @@
 (function () {
-	const { $, el, newId, niceDate, pencilButton, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, niceDate, pencilButton, saved, saveRows, deleteRows, view, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
 	const today = Books.today;
 	const plural = (n, one, many) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many || one + 's'}`;
 	const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
@@ -8,32 +8,19 @@
 	// books: everything, by ID. queue: changes the Sheet hasn't got yet.
 
 	const STORAGE_KEY = 'reading-tracker';
-	let data;
-	try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-	data = Object.assign({ books: {}, queue: [], lastSync: 0 }, data || {});
-	// What's saved has a version. When its shape changes, raise DATA_VERSION and upgrade older
-	// data here, one version at a time (if (data.v < 2) { …; data.v = 2; }), so nothing saved is lost.
-	const DATA_VERSION = 1;
-	if (!(data.v >= 1)) data.v = 1;  // saved before versions were added
-	if (data.v > DATA_VERSION) console.warn('Saved by a newer version of this tool; it may not all show here.');
+	const { data, keep } = saved(STORAGE_KEY, { books: {}, queue: [], lastSync: 0 });
 	data.settings = Object.assign({ url: '', key: '', folder: 'reading-tracker/covers' }, data.settings || {});
 	for (const id in data.books) data.books[id] = Books.tidy(data.books[id]);
-	const keep = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 	const allBooks = () => Object.values(data.books);
-
-	const queue = (op, later) => syncer.queue(op, later);  // waits for the next sync (sync.js)
 
 	// ── Syncing with the Sheet ───────────────────
 
-	const connected = () => syncer.connected();  // to a Sheet, or a file
-	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
-
 	const SETTINGS = 'Reading settings', DEFAULT_FOLDER = 'reading-tracker/covers';  // its own tab, so it can't clash with another tracker's
 	function changeToRows(op) {
-		if (op.type === 'save') return data.books[op.id] && { action: 'save', table: Books.TABLE, headers: headers(Books.COLUMNS), formats: formats(Books.COLUMNS), rows: [Books.row(data.books[op.id])] };
-		if (op.type === 'delete') return { action: 'delete', table: Books.TABLE, id: 'Book ID', ids: [op.id] };
+		if (op.type === 'save') return data.books[op.id] && saveRows(Books.TABLE, Books.COLUMNS, [Books.row(data.books[op.id])]);
+		if (op.type === 'delete') return deleteRows(Books.TABLE, 'Book ID', [op.id]);
 		// Settings every device shares: the covers folder
-		if (op.type === 'settings') return { action: 'save', table: SETTINGS, headers: ['Setting', 'Value'], formats: ['@', '@'], rows: [['Covers folder', data.settings.folder || DEFAULT_FOLDER]] };
+		if (op.type === 'settings') return saveRows(SETTINGS, [['Setting', '@'], ['Value', '@']], [['Covers folder', data.settings.folder || DEFAULT_FOLDER]]);
 	}
 
 	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
@@ -51,21 +38,13 @@
 				data.settings.folder = String(row[1]).trim();
 				if (!editingFolder) $('folder').value = data.settings.folder;
 			}
-			// What the Sheet has, with any changes made while this was happening on top
-			const fresh = Books.fromTable(tables[Books.TABLE]);
-			for (const op of data.queue) {
-				if (op.type === 'save' && data.books[op.id]) fresh[op.id] = data.books[op.id];
-				if (op.type === 'delete') delete fresh[op.id];
-			}
-			data.books = fresh;
+			data.books = syncer.merge(Books.fromTable(tables[Books.TABLE]), data.books);
 		},
 		everything: () => Object.keys(data.books).map(id => ({ type: 'save', id })).concat((data.settings.folder || DEFAULT_FOLDER) !== DEFAULT_FOLDER ? [{ type: 'settings' }] : []),
 		render: () => { render(); },
 		shown: () => connectionPart.showNudge(),
 	});
-	const sync = () => syncer.run();
-
-	const showSync = () => syncer.show();
+	const { queue, run: sync, show: showSync, connected } = syncer;
 
 	// ── Settings ─────────────────────────────────
 
@@ -265,7 +244,6 @@
 
 	// ── Views ────────────────────────────────────
 
-	const view = () => document.querySelector('[name=view]:checked').value;
 	function showView() { for (const v of ['next', 'read', 'authors']) $('view-' + v).hidden = view() !== v; }
 	document.querySelectorAll('[name=view]').forEach(r => r.addEventListener('change', showView));
 

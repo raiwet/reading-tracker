@@ -4,8 +4,6 @@
 
 .views:not(.sync-store) span { padding: 0 0.6rem; }
 @media (min-width: 960px) { .views:not(.sync-store) { grid-template-columns: repeat(3, 9.5rem); } }
-.stats div { display: flex; flex-direction: column; }
-.stats .muted { font-size: 0.85rem; }
 #view-read > .stats { margin-top: 0; }
 .top-row { margin: 0 0 1.2rem; }
 #book-status:empty, #find-status:empty { display: none; }
@@ -19,9 +17,6 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .cover.big .cover-title { font-size: 0.85rem; }
 
 /* A book in a list */
-.list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 1.6rem 0 0.4rem; }
-.list-head:first-child { margin-top: 0; }
-.list-head h2 { margin: 0; }
 .list-head .muted { font-size: 0.9rem; }
 .book { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid var(--pill-bg); }
 .book > div { flex: 1; min-width: 0; }
