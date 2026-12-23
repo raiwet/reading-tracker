@@ -3,11 +3,11 @@ import { test, expect, trackerTests, stored, sheet, connect } from '../.site/tes
 
 async function add(page, title) {
 	await page.click('label:has(input[value="next"])');
-	await page.click('#add');
-	await page.click('#manual');
+	await page.click('#add-book');
+	await page.click('#add-by-hand');
 	await page.fill('#title', title);
 	await page.fill('#authors', 'A. Writer');
-	await page.click('#book-go');
+	await page.click('#book-save');
 	await expect(page.locator('#book-dialog')).not.toBeVisible();
 }
 const titles = async page => Object.values((await stored(page, 'reading-tracker'))?.books || {}).map(b => b.title);

@@ -2,7 +2,7 @@
 // Books as data: Sheet rows, the open book database (Open Library, with Google Books
 // for anything it's missing), and small helpers. Nothing here touches the page.
 // ═════════════════════════════════════════════
-const B = (function () {
+const Books = (function () {
 	const TABLE = 'Books';
 	const STATUSES = ['To read', 'Reading', 'Read'];
 
@@ -13,7 +13,6 @@ const B = (function () {
 		['Open Library', '@'], ['Order', '0'], ['Added', '@'],
 	];
 
-	const pad = n => String(n).padStart(2, '0');
 	const today = () => new Date().toLocaleDateString('en-CA');
 	const alpha = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 	const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -70,7 +69,7 @@ const B = (function () {
 
 	// ── The open book database ───────────────────
 
-	const OL = 'https://openlibrary.org';
+	const OPEN_LIBRARY = 'https://openlibrary.org';
 	const cover = (id, size = 'M') => id ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg?default=false` : '';
 	const bigger = url => url.replace(/-[SM]\.jpg$/, '-L.jpg');
 	// Google Books' cover for the same ISBN, for when Open Library's won't load
@@ -81,7 +80,7 @@ const B = (function () {
 		const isbn = text.replace(/[\s-]/g, '');
 		const q = /^(97[89])?\d{9}[\dX]$/i.test(isbn) ? `isbn:${isbn}` : text;
 		const fields = 'key,title,subtitle,author_name,cover_i,first_publish_year,number_of_pages_median,isbn,subject';
-		const r = await fetch(`${OL}/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=12`, { signal });
+		const r = await fetch(`${OPEN_LIBRARY}/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=12`, { signal });
 		if (!r.ok) throw new Error('search');
 		const data = await r.json();
 		return (data.docs || []).filter(d => d.title).map(d => ({
@@ -98,40 +97,40 @@ const B = (function () {
 
 	// The description, from Open Library's page for the book, or Google Books if it has none.
 	// Google Books can also fill in pages or a cover that Open Library doesn't have.
-	async function details(hit) {
-		const out = {};
-		if (hit.olid) {
+	async function details(result) {
+		const details = {};
+		if (result.olid) {
 			try {
-				const w = await fetch(`${OL}${hit.olid}.json`).then(r => r.json());
+				const w = await fetch(`${OPEN_LIBRARY}${result.olid}.json`).then(r => r.json());
 				const d = typeof w.description === 'string' ? w.description : w.description && w.description.value;
-				if (d) out.description = clean(d);
+				if (d) details.description = clean(d);
 			} catch (e) {}
 		}
 		{
 			try {
-				const q = hit.isbn ? `isbn:${hit.isbn}` : `intitle:${hit.title}${hit.authors[0] ? ' inauthor:' + hit.authors[0] : ''}`;
+				const q = result.isbn ? `isbn:${result.isbn}` : `intitle:${result.title}${result.authors[0] ? ' inauthor:' + result.authors[0] : ''}`;
 				const g = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=1`).then(r => r.json());
 				const v = (g.items || [])[0] && g.items[0].volumeInfo;
 				if (v) {
-					if (!out.description && v.description) out.description = clean(v.description);
-					if (!hit.pages && v.pageCount) out.pages = v.pageCount;
+					if (!details.description && v.description) details.description = clean(v.description);
+					if (!result.pages && v.pageCount) details.pages = v.pageCount;
 					const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
-					if (img) out.altCover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
-					if (!hit.cover && img) out.cover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
+					if (img) details.altCover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
+					if (!result.cover && img) details.cover = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
 				}
 			} catch (e) {}
 		}
 		// A sharper cover from Apple, if it's clearly the same book
-		const apple = await appleCovers(hit.title, hit.authors[0]);
-		if (apple[0] && apple[0].score >= 2) out.appleCover = apple[0].art;
-		return out;
+		const apple = await appleCovers(result.title, result.authors[0]);
+		if (apple[0] && apple[0].score >= 2) details.appleCover = apple[0].art;
+		return details;
 	}
 	// Apple Books covers for a title (and author): large, sharp artwork. Best match first.
 	const plain = s => String(s || '').toLowerCase().replace(/[:(].*$/, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 	async function appleCovers(title, author) {
-		if (typeof APPLE === 'undefined' || !title) return [];
+		if (typeof Apple === 'undefined' || !title) return [];
 		let found = [];
-		try { found = await APPLE.search([plain(title), author || ''].join(' ').trim(), 'ebook'); } catch (e) { return []; }
+		try { found = await Apple.search([plain(title), author || ''].join(' ').trim(), 'ebook'); } catch (e) { return []; }
 		const t = plain(title), last = String(author || '').split(' ').pop().toLowerCase();
 		const score = r => (plain(r.title) === t ? 2 : plain(r.title).startsWith(t) ? 1 : 0) + (last && r.by.toLowerCase().includes(last) ? 1 : 0);
 		return found.map(r => Object.assign(r, { score: score(r) })).sort((a, b) => b.score - a.score);

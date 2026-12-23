@@ -35,7 +35,7 @@
 		<link rel="stylesheet" href="/assets/css/projects/2026-12b/scroll.css">
 		<link rel="stylesheet" href="/assets/css/projects/2026-12b/tool.css">
 		<link rel="stylesheet" href="/assets/css/projects/2026-12b/popup.css">
-		<link rel="stylesheet" href="style.css?v=2026-12-23a">
+		<link rel="stylesheet" href="style.css?v=2026-12-23b">
 		<script src="/assets/js/projects/2026-12b/store.js"></script>  <!-- a second copy of what's saved on this device -->
 		<script src="/assets/js/projects/2026-12b/safety.js" data-keys="reading-tracker" data-name="Reading Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
 		<script src="/assets/js/projects/2026-12b/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
@@ -64,28 +64,28 @@
 
 			<!-- ── Reading now, and up next ────────── -->
 			<section id="view-next">
-				<div class="row top-row"><button type="button" class="main" id="add">Add a book</button></div>
-				<div id="now"></div>
-				<div id="next"></div>
+				<div class="row top-row"><button type="button" class="main" id="add-book">Add a book</button></div>
+				<div id="reading-now"></div>
+				<div id="up-next"></div>
 			</section>
 
 			<!-- ── Read ────────────────────────────── -->
 			<section id="view-read" class="side-split" hidden>
-				<dl class="stats big" id="read-glance"></dl>
-				<div><label for="read-q">Search your books</label><input id="read-q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Title, author, notes…"></div>
+				<dl class="stats big" id="read-stats"></dl>
+				<div><label for="read-search">Search your books</label><input id="read-search" type="text" enterkeyhint="search" autocomplete="off" placeholder="Title, author, notes…"></div>
 				<div id="read-list"></div>
 				<div class="row"><button type="button" id="read-more" hidden>Show more</button></div>
 				<div class="side" id="read-side">
 					<h2>By year</h2>
 					<div class="bars" id="by-year"></div>
-					<h2 id="by-cat-head">By category</h2>
-					<div class="bars" id="by-cat"></div>
+					<h2 id="by-category-title">By category</h2>
+					<div class="bars" id="by-category"></div>
 				</div>
 			</section>
 
 			<!-- ── Authors ─────────────────────────── -->
 			<section id="view-authors" hidden>
-				<div><label for="author-q">Find an author</label><input id="author-q" type="text" autocomplete="off" placeholder="Name"></div>
+				<div><label for="author-search">Find an author</label><input id="author-search" type="text" autocomplete="off" placeholder="Name"></div>
 				<div id="author-list"></div>
 			</section>
 
@@ -107,11 +107,11 @@
 			<dialog id="find-dialog" class="wide" aria-labelledby="find-title">
 				<div class="dialog-head"><h2 id="find-title">Add a book</h2><button type="button" data-close>Cancel</button></div>
 				<form class="dialog-body" id="find-form" novalidate>
-					<label for="find-q">Search by title, author or ISBN</label>
-					<div class="search-row"><input id="find-q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Project Hail Mary"><button class="main" id="find-go">Search</button></div>
+					<label for="find-text">Search by title, author or ISBN</label>
+					<div class="search-row"><input id="find-text" type="text" enterkeyhint="search" autocomplete="off" placeholder="Project Hail Mary"><button class="main" id="find-search">Search</button></div>
 					<p class="muted" id="find-status" role="status"></p>
-					<div id="hits"></div>
-					<p class="add-by-hand"><button type="button" class="link" id="manual">Type it in yourself instead</button></p>
+					<div id="search-results"></div>
+					<p class="add-by-hand"><button type="button" class="link" id="add-by-hand">Type it in yourself instead</button></p>
 				</form>
 			</dialog>
 
@@ -156,7 +156,7 @@
 						<div><label for="isbn">ISBN <span class="muted">(optional)</span></label><input id="isbn" type="text" inputmode="numeric" autocomplete="off" maxlength="17"></div>
 					</div>
 					<p class="muted" id="book-status" role="status"></p>
-					<div class="row"><button class="main" id="book-go">Add</button><button type="button" id="to-top" hidden>Read this next</button><button type="button" id="delete" hidden>Delete</button></div>
+					<div class="row"><button class="main" id="book-save">Add</button><button type="button" id="move-to-top" hidden>Read this next</button><button type="button" id="delete" hidden>Delete</button></div>
 					<datalist id="categories"></datalist>
 					<datalist id="author-names"></datalist>
 				</form>
@@ -188,8 +188,8 @@
 					<h3 style="margin-top: 0">Sync</h3>
 					<p class="muted">Save your books to a Google Sheet of your own. The <button type="button" class="link" data-open-guide>Guide</button> shows how.</p>
 					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
-					<div><label for="url">Script address</label><input id="url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-					<div><label for="key">Key</label><input id="key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-url">Script address</label><input id="sheet-url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-key">Key</label><input id="sheet-key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
 					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
 					<p class="muted" id="connect-status" role="status"></p>
@@ -308,9 +308,9 @@
 		</main>
 
 		<script src="/assets/js/projects/2026-12b/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
-		<script src="apple.js?v=2026-12-23a"></script>  <!-- Apple's search, for sharp covers -->
-		<script src="books.js?v=2026-12-23a"></script>
+		<script src="apple.js?v=2026-12-23b"></script>  <!-- Apple's search, for sharp covers -->
+		<script src="books.js?v=2026-12-23b"></script>
 		<script src="/assets/js/projects/2026-12b/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
-		<script src="app.js?v=2026-12-23a"></script>
+		<script src="app.js?v=2026-12-23b"></script>
 	</body>
 </html>

@@ -3,14 +3,14 @@
 // and later movies and TV shows. No account or key. It's read with fetch where the
 // browser allows it, and otherwise the way Apple documents (a "callback" script).
 // ═════════════════════════════════════════════
-const APPLE = (function () {
-	const URL = 'https://itunes.apple.com/search';
-	let n = 0;
+const Apple = (function () {
+	const SEARCH_URL = 'https://itunes.apple.com/search';
+	let requestCount = 0;
 
 	// The callback way: Apple's answer arrives as a script that calls a function of ours
 	function viaScript(url) {
 		return new Promise((ok, no) => {
-			const name = `appleAnswer${Date.now()}${n++}`, s = document.createElement('script');
+			const name = `appleAnswer${Date.now()}${requestCount++}`, s = document.createElement('script');
 			const done = () => { clearTimeout(timer); delete window[name]; s.remove(); };
 			const timer = setTimeout(() => { done(); no(new Error('timeout')); }, 9000);
 			window[name] = data => { done(); ok(data); };
@@ -20,7 +20,7 @@ const APPLE = (function () {
 		});
 	}
 	async function ask(params) {
-		const url = `${URL}?${new URLSearchParams(Object.assign({ country: 'CA', limit: '10' }, params))}`;
+		const url = `${SEARCH_URL}?${new URLSearchParams(Object.assign({ country: 'CA', limit: '10' }, params))}`;
 		try {
 			const r = await fetch(url);
 			if (r.ok) return await r.json();
