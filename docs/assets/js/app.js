@@ -1,5 +1,5 @@
 (function () {
-	const { $, el, newId, niceDate, pencilButton, say, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, niceDate, pencilButton, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
 	const today = Books.today;
 	const plural = (n, one, many) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many || one + 's'}`;
 	const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
@@ -544,13 +544,13 @@
 	$('delete').addEventListener('click', () => {
 		const book = data.books[editing];
 		if (!book) return;
-		delete data.books[book.id];
-		queue({ type: 'delete', id: book.id });
-		$('book-dialog').close();
-		render();
-		refreshAuthor();
-		sync();
-		say(`Deleted ${book.title}.`, () => { data.books[book.id] = book; queue({ type: 'save', id: book.id }); render(); refreshAuthor(); sync(); say(`${book.title} is back.`); });
+		const change = type => { queue({ type, id: book.id }); render(); refreshAuthor(); sync(); };
+		askDelete('book', {
+			name: book.title,
+			details: (book.authors || []).join(', '),
+			remove: () => { delete data.books[book.id]; $('book-dialog').close(); change('delete'); },
+			restore: () => { data.books[book.id] = book; change('save'); },
+		});
 	});
 
 	$('export').addEventListener('click', () => {
