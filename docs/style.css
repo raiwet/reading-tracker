@@ -27,8 +27,8 @@
 	.history-cols > * { break-inside: avoid; }
 }
 @media (max-width: 959px) { .desk-only { display: none !important; } }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0.8rem 0 1.4rem; }
-.bar .sync { flex: 1 1 12rem; margin: 0; font-size: 0.95rem; line-height: 1.4; }
+.sync-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0.8rem 0 1.4rem; }
+.sync-bar .sync { flex: 1 1 12rem; margin: 0; font-size: 0.95rem; line-height: 1.4; }
 /* Settings and Guide, under everything */
 .foot { position: relative; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2.4rem; }
 /* A bubble above Settings until a Sheet is connected */
@@ -117,8 +117,8 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 
 .money { display: none; }
 .check { display: none; }
-.under { margin: 0.4rem 0 0 !important; font-size: 0.9rem; }
-.amt { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.field-note { margin: 0.4rem 0 0 !important; font-size: 0.9rem; }
+.amount { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stats div { display: flex; flex-direction: column; }
 .stats .muted { font-size: 0.85rem; }
 .stats.big dd { font-size: 1.35rem !important; }
@@ -132,9 +132,9 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 /* A cover: the picture, or the title on a tint when there isn't one */
 .cover { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 78px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--brand) 16%, var(--bg)); color: var(--brand); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cover .t { padding: 3px; font-size: 0.56rem; font-weight: 700; line-height: 1.15; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow-wrap: break-word; hyphens: auto; }
+.cover .cover-title { padding: 3px; font-size: 0.56rem; font-weight: 700; line-height: 1.15; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow-wrap: break-word; hyphens: auto; }
 .cover.big { width: 96px; height: 144px; border-radius: 8px; }
-.cover.big .t { font-size: 0.85rem; }
+.cover.big .cover-title { font-size: 0.85rem; }
 
 /* A book in a list */
 .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 1.6rem 0 0.4rem; }
@@ -145,14 +145,14 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .book > div { flex: 1; min-width: 0; }
 .book b { display: block; font-size: 1.02rem; line-height: 1.3; overflow-wrap: anywhere; }
 .book .muted { display: block; font-size: 0.88rem; margin-top: 0.15rem; }
-.book .acts { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
-.tool .book .acts button:not(.icon-btn) { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; }
-.by { margin-top: 0.15rem; font-size: 0.92rem; }
+.book .book-actions { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+.tool .book .book-actions button:not(.icon-btn) { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; }
+.book-authors { margin-top: 0.15rem; font-size: 0.92rem; }
 .tool button.author.author { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 55%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
 .tool button.author.author.author:hover { background: none; color: var(--brand); }
-.rated { display: block; margin-top: 0.15rem; color: var(--brand); letter-spacing: 1px; font-size: 0.9rem; }
-.now .book { padding: 0.9rem; margin-bottom: 0.6rem; border: 0; border-radius: var(--box-radius); background: var(--pill-bg); }
-.now .cover { width: 64px; height: 96px; }
+.book-rating { display: block; margin-top: 0.15rem; color: var(--brand); letter-spacing: 1px; font-size: 0.9rem; }
+.reading-now .book { padding: 0.9rem; margin-bottom: 0.6rem; border: 0; border-radius: var(--box-radius); background: var(--pill-bg); }
+.reading-now .cover { width: 64px; height: 96px; }
 .progress { font-size: 0.85rem; }
 
 /* Searching for a book */
@@ -160,13 +160,13 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .search-row input { flex: 1; min-width: 0; }
 .tool .search-row button { flex: none; }
 #find-status { margin: 0.8rem 0 0 !important; }
-.tool button.hit.hit { display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 0; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.tool button.hit.hit.hit:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
-.hit > div { flex: 1; min-width: 0; }
-.hit b { display: block; overflow-wrap: anywhere; }
-.hit .muted { display: block; font-size: 0.88rem; }
-.hit .have { color: var(--brand); font-weight: 600; }
-.manual { margin-top: 1rem !important; }
+.tool button.search-result.search-result { display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 0; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.tool button.search-result.search-result.search-result:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.search-result > div { flex: 1; min-width: 0; }
+.search-result b { display: block; overflow-wrap: anywhere; }
+.search-result .muted { display: block; font-size: 0.88rem; }
+.search-result .already-added { color: var(--brand); font-weight: 600; }
+.add-by-hand { margin-top: 1rem !important; }
 
 /* The book form */
 .book-top { display: flex; gap: 1rem; align-items: flex-start; }
@@ -189,24 +189,24 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 /* Read: by year and category */
 .bar-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0; }
 .bar-row > div { flex: 1; min-width: 0; }
-.bar-top { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
-.bar-top .amt { font-weight: 500; color: var(--text-muted); }
+.bar-label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
+.bar-label .amount { font-weight: 500; color: var(--text-muted); }
 .meter { height: 8px; border-radius: 4px; background: var(--pill-bg); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
 .side h2 { margin-top: 2rem; }
 @media (min-width: 960px) { .side > h2:first-child { margin-top: 0; } }
-@media (max-width: 600px) { .tool .book .acts button:not(.icon-btn) { padding: 0 0.7rem; } }
-.tool .now .book button:not(.author) { background: var(--bg); }
-.tool .now .book button:not(.author):hover { background: color-mix(in srgb, var(--brand) 12%, var(--bg)); }
+@media (max-width: 600px) { .tool .book .book-actions button:not(.icon-btn) { padding: 0 0.7rem; } }
+.tool .reading-now .book button:not(.author) { background: var(--bg); }
+.tool .reading-now .book button:not(.author):hover { background: color-mix(in srgb, var(--brand) 12%, var(--bg)); }
 
 /* Covers: Change cover under the picture, and the choices */
-.cover-col { display: flex; flex: none; flex-direction: column; align-items: center; gap: 0.5rem; }
-.tool .cover-col button { min-height: 34px; padding: 0 0.7rem; font-size: 0.85rem; }
+.cover-column { display: flex; flex: none; flex-direction: column; align-items: center; gap: 0.5rem; }
+.tool .cover-column button { min-height: 34px; padding: 0 0.7rem; font-size: 0.85rem; }
 .cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
-.tool button.pick.pick { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; padding: 0.4rem; border: 2px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; }
-.tool button.pick.pick.pick:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
-.tool button.pick.pick.on { border-color: var(--brand); }
-.pick .cover { width: 88px; height: 132px; }
-.pick small { font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.3; white-space: pre-line; }
+.tool button.cover-choice.cover-choice { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; padding: 0.4rem; border: 2px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; }
+.tool button.cover-choice.cover-choice.cover-choice:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.cover-choice.cover-choice.on { border-color: var(--brand); }
+.cover-choice .cover { width: 88px; height: 132px; }
+.cover-choice small { font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.3; white-space: pre-line; }
 .cover-grid:empty { display: none; }
 #cover-status:empty { display: none; }

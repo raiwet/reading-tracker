@@ -34,7 +34,7 @@
 		<meta name="theme-color" content="#8a4b16">
 		<link rel="stylesheet" href="/assets/css/projects/2026-12/scroll.css">
 		<link rel="stylesheet" href="/assets/css/projects/2026-12/tool.css">
-		<link rel="stylesheet" href="style.css?v=2026-12-21c">
+		<link rel="stylesheet" href="style.css?v=2026-12-22a">
 		<script src="/assets/js/projects/2026-12/store.js"></script>  <!-- a second copy of what's saved on this device -->
 		<script src="/assets/js/projects/2026-12/safety.js" data-keys="reading-tracker" data-name="Reading Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
 		<script src="/assets/js/projects/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
@@ -57,7 +57,7 @@
 					<label><input type="radio" name="view" value="authors"><span>Authors</span></label>
 				</div>
 			</div>
-			<div class="bar">
+			<div class="sync-bar">
 				<p class="sync muted" id="sync" role="status"></p>
 			</div>
 
@@ -110,7 +110,7 @@
 					<div class="search-row"><input id="find-q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Project Hail Mary"><button class="main" id="find-go">Search</button></div>
 					<p class="muted" id="find-status" role="status"></p>
 					<div id="hits"></div>
-					<p class="manual"><button type="button" class="link" id="manual">Type it in yourself instead</button></p>
+					<p class="add-by-hand"><button type="button" class="link" id="manual">Type it in yourself instead</button></p>
 				</form>
 			</dialog>
 
@@ -119,13 +119,13 @@
 				<div class="dialog-head"><h2 id="book-title">New book</h2><button type="button" data-close>Cancel</button></div>
 				<form class="dialog-body" id="book-form" novalidate>
 					<div class="book-top">
-						<div class="cover-col">
+						<div class="cover-column">
 							<span class="cover big" id="cover-preview" aria-hidden="true"></span>
 							<button type="button" id="change-cover">Change cover</button>
 						</div>
 						<div class="book-top-fields">
 							<div><label for="title">Title</label><input id="title" type="text" autocomplete="off" maxlength="200"></div>
-							<div><label for="authors">Authors</label><input id="authors" type="text" list="author-names" autocomplete="off" maxlength="300" placeholder="Andy Weir"><p class="under muted">Separate more than one with semicolons.</p></div>
+							<div><label for="authors">Authors</label><input id="authors" type="text" list="author-names" autocomplete="off" maxlength="300" placeholder="Andy Weir"><p class="field-note muted">Separate more than one with semicolons.</p></div>
 						</div>
 					</div>
 					<fieldset>
@@ -169,7 +169,7 @@
 					<div class="cover-grid" id="cover-grid"></div>
 					<div class="row"><button type="button" id="upload-cover">Upload your own</button><button type="button" class="quiet" id="no-cover">No cover</button></div>
 					<input type="file" id="cover-file" accept="image/*" hidden>
-					<p class="muted under" id="upload-note">Bigger numbers are sharper.</p>
+					<p class="muted field-note" id="upload-note">Bigger numbers are sharper.</p>
 				</div>
 			</dialog>
 
@@ -197,7 +197,7 @@
 					<h3>Covers</h3>
 					<p class="muted">Covers you upload are saved full size in this folder in your Google Drive. It's made the first time; after that you can move or rename it in Drive and it keeps working.</p>
 					<div><label for="folder">Folder in your Google Drive</label><input id="folder" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="reading-tracker/covers"></div>
-					<p class="muted under">Use / for a folder inside another, like apps/reading-tracker/covers.</p>
+					<p class="muted field-note">Use / for a folder inside another, like apps/reading-tracker/covers.</p>
 					<div class="row"><button type="button" class="main" id="folder-save">Save</button><button type="button" id="folder-edit">Edit</button></div>
 					<p class="muted" id="folder-status" role="status"></p>
 					</section>
@@ -307,9 +307,9 @@
 		</main>
 
 		<script src="/assets/js/projects/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
-		<script src="apple.js?v=2026-12-21c"></script>  <!-- Apple's search, for sharp covers -->
-		<script src="books.js?v=2026-12-21c"></script>
+		<script src="apple.js?v=2026-12-22a"></script>  <!-- Apple's search, for sharp covers -->
+		<script src="books.js?v=2026-12-22a"></script>
 		<script src="/assets/js/projects/2026-12/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
-		<script src="app.js?v=2026-12-21c"></script>
+		<script src="app.js?v=2026-12-22a"></script>
 	</body>
 </html>

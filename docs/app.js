@@ -253,7 +253,7 @@
 	function cover(b, big) {
 		const box = el('span', { className: 'cover' + (big ? ' big' : '') });
 		box.setAttribute('aria-hidden', 'true');
-		const words = () => box.replaceChildren(el('span', { className: 't', textContent: b.title || '?' }));
+		const words = () => box.replaceChildren(el('span', { className: 'cover-title', textContent: b.title || '?' }));
 		if (!b.cover) { words(); return box; }
 		const src = APPLE.isApple(b.cover) ? APPLE.sized(b.cover, big ? 600 : 240) : isDrive(b.cover) ? b.cover.replace(/sz=w\d+/, big ? 'sz=w600' : 'sz=w240') : big || b.cover.startsWith('data:') ? b.cover : b.cover.replace('-L.jpg', '-M.jpg');
 		const img = el('img', { src, alt: '', loading: 'lazy' });
@@ -267,7 +267,7 @@
 	}
 	// Each author on their own, tappable to see your books by them
 	function byLine(b) {
-		const line = el('span', { className: 'by' });
+		const line = el('span', { className: 'book-authors' });
 		b.authors.forEach((a, i) => {
 			if (i) line.append(i === b.authors.length - 1 ? ' and ' : ', ');
 			const btn = el('button', { type: 'button', className: 'author', textContent: a });
@@ -285,7 +285,7 @@
 		const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL });
 		pencil.setAttribute('aria-label', `Edit ${b.title}`);
 		pencil.addEventListener('click', () => openBook(b.id));
-		const acts = el('div', { className: 'acts' });
+		const acts = el('div', { className: 'book-actions' });
 		const info = [];
 		if (b.status === 'Reading') {
 			const days = b.started ? daysBetween(b.started, today()) : 0;
@@ -306,7 +306,7 @@
 		return el('div', { className: 'book' },
 			cover(b),
 			el('div', {}, el('b', { textContent: b.title }), ...(b.authors.length ? [byLine(b)] : []),
-				...(b.status === 'Read' && b.rating ? [el('span', { className: 'rated', textContent: starsText(b.rating), title: `${b.rating} out of 5` })] : []),
+				...(b.status === 'Read' && b.rating ? [el('span', { className: 'book-rating', textContent: starsText(b.rating), title: `${b.rating} out of 5` })] : []),
 				el('span', { className: 'muted', textContent: info.filter(Boolean).join(' · ') })),
 			acts);
 	}
@@ -316,7 +316,7 @@
 		const books = all();
 		// Reading now, then up next
 		const now = B.reading(books), next = B.upNext(books);
-		$('now').replaceChildren(...(now.length ? [el('div', { className: 'list-head' }, el('h2', { textContent: 'Reading now' })), el('div', { className: 'now' }, ...now.map(b => bookRow(b)))] : []));
+		$('now').replaceChildren(...(now.length ? [el('div', { className: 'list-head' }, el('h2', { textContent: 'Reading now' })), el('div', { className: 'reading-now' }, ...now.map(b => bookRow(b)))] : []));
 		$('next').replaceChildren(el('div', { className: 'list-head' }, el('h2', { textContent: 'Up next' }), el('span', { className: 'muted', textContent: next.length ? plural(next.length, 'book') : '' })),
 			...(next.length ? next.map(b => bookRow(b)) : [el('p', { className: 'muted', textContent: books.length ? 'Nothing up next. Tap Add a book to find one.' : 'No books yet. Tap Add a book to search for one.' })]));
 
@@ -340,7 +340,7 @@
 		const bars = (target, rows, text) => {
 			const top = Math.max(1, ...rows.map(r => r[1]));
 			target.replaceChildren(...rows.map(([name, v]) => el('div', { className: 'bar-row' }, el('div', {},
-				el('div', { className: 'bar-top' }, el('span', { textContent: name }), el('span', { className: 'amt', textContent: text(v) })),
+				el('div', { className: 'bar-label' }, el('span', { textContent: name }), el('span', { className: 'amount', textContent: text(v) })),
 				el('div', { className: 'meter' }, el('span', { style: `width: ${v / top * 100}%` }))))));
 		};
 		const count = key => { const c = {}; for (const b of read) { const k = key(b); if (k) c[k] = (c[k] || 0) + 1; } return Object.entries(c); };
@@ -455,9 +455,9 @@
 		const have = all();
 		$('hits').replaceChildren(...hits.map(h => {
 			const mine = have.find(b => b.title.toLowerCase() === h.title.toLowerCase() && (!h.authors[0] || b.authors.some(a => a.toLowerCase() === h.authors[0].toLowerCase())));
-			const btn = el('button', { type: 'button', className: 'hit' }, cover(h),
+			const btn = el('button', { type: 'button', className: 'search-result' }, cover(h),
 				el('div', {}, el('b', { textContent: h.title }), el('span', { className: 'muted', textContent: [h.authors.join(', '), h.published, h.pages ? plural(h.pages, 'page') : ''].filter(Boolean).join(' · ') }),
-					...(mine ? [el('span', { className: 'muted have', textContent: `Already in ${mine.status === 'Read' ? 'Read' : mine.status === 'Reading' ? 'Reading now' : 'Up next'}` })] : [])));
+					...(mine ? [el('span', { className: 'muted already-added', textContent: `Already in ${mine.status === 'Read' ? 'Read' : mine.status === 'Reading' ? 'Reading now' : 'Up next'}` })] : [])));
 			btn.addEventListener('click', () => (mine ? openBook(mine.id) : pickHit(h)));
 			return btn;
 		}));
@@ -491,7 +491,7 @@
 		const label = el('small', { textContent: sourceOf(url) });
 		const pic = cover({ title: $('title').value, cover: url, isbn: '' }, true);
 		const img = pic.querySelector('img');
-		const btn = el('button', { type: 'button', className: 'pick' + (url === formCover ? ' on' : '') }, pic, label);
+		const btn = el('button', { type: 'button', className: 'cover-choice' + (url === formCover ? ' on' : '') }, pic, label);
 		if (img) {
 			img.loading = 'eager';
 			img.addEventListener('load', () => { if (img.naturalWidth > 4) label.textContent = `${sourceOf(url)}\n${img.naturalWidth} × ${img.naturalHeight}`; });
