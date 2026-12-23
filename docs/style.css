@@ -2,12 +2,12 @@
 :where(html) { --brand: #8a4b16; }
 @media (prefers-color-scheme: dark) { :where(html) { --brand: #e7b37e; } }
 
-.views span { min-height: 40px; padding: 0 0.6rem; border: 0; font-weight: 500; transition: background-color 0.15s, color 0.15s; }
-@media (min-width: 960px) { .views { display: inline-grid; grid-template-columns: repeat(3, 9.5rem); } }
+.views:not(.sync-store) span { padding: 0 0.6rem; }
+@media (min-width: 960px) { .views:not(.sync-store) { grid-template-columns: repeat(3, 9.5rem); } }
 .stats div { display: flex; flex-direction: column; }
 .stats .muted { font-size: 0.85rem; }
 #view-read > .stats { margin-top: 0; }
-.top-row { margin: 0 0 1.2rem !important; }
+.top-row { margin: 0 0 1.2rem; }
 #book-status:empty, #find-status:empty { display: none; }
 dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 
@@ -30,20 +30,20 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .book .book-actions { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
 .tool .book .book-actions button:not(.icon-btn) { min-height: 36px; padding: 0 0.9rem; font-size: 0.9rem; }
 .book-authors { margin-top: 0.15rem; font-size: 0.92rem; }
-.tool button.author.author { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 55%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
-.tool button.author.author.author:hover { background: none; color: var(--brand); }
+.tool button.author { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 55%, transparent); text-underline-offset: 0.18em; cursor: pointer; }
+.tool button.author:hover { background: none; color: var(--brand); }
 .book-rating { display: block; margin-top: 0.15rem; color: var(--brand); letter-spacing: 1px; font-size: 0.9rem; }
 .reading-now .book { padding: 0.9rem; margin-bottom: 0.6rem; border: 0; border-radius: var(--box-radius); background: var(--pill-bg); }
 .reading-now .cover { width: 64px; height: 96px; }
 .tool .search-row button { flex: none; }
-#find-status { margin: 0.8rem 0 0 !important; }
-.tool button.search-result.search-result { display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 0; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.tool button.search-result.search-result.search-result:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+#find-status { margin: 0.8rem 0 0; }
+.tool button.search-result { display: flex; align-items: flex-start; gap: 0.9rem; width: 100%; min-height: 0; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.tool button.search-result:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
 .search-result > div { flex: 1; min-width: 0; }
 .search-result b { display: block; overflow-wrap: anywhere; }
 .search-result .muted { display: block; font-size: 0.88rem; }
 .search-result .already-added { color: var(--brand); font-weight: 600; }
-.add-by-hand { margin-top: 1rem !important; }
+.add-by-hand { margin-top: 1rem; }
 
 /* The book form */
 .book-top { display: flex; gap: 1rem; align-items: flex-start; }
@@ -56,8 +56,8 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .star.on svg { fill: currentColor; }
 
 /* Authors */
-.tool button.author-row.author-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 0; padding: 0.75rem 0.2rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.tool button.author-row.author-row.author-row:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.author-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 0; padding: 0.75rem 0.2rem; border: 0; border-top: 1px solid var(--pill-bg); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.tool button.author-row:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
 .author-row .muted { font-size: 0.88rem; white-space: nowrap; }
 #author-list { margin-top: 1rem; }
 #author-books > h3 { margin: 1.2rem 0 0.2rem; font-size: 1rem; }
@@ -72,9 +72,9 @@ dialog.wide { width: min(46rem, calc(100% - 1.5rem)); }
 .cover-column { display: flex; flex: none; flex-direction: column; align-items: center; gap: 0.5rem; }
 .tool .cover-column button { min-height: 34px; padding: 0 0.7rem; font-size: 0.85rem; }
 .cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
-.tool button.cover-choice.cover-choice { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; padding: 0.4rem; border: 2px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; }
-.tool button.cover-choice.cover-choice.cover-choice:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
-.tool button.cover-choice.cover-choice.on { border-color: var(--brand); }
+.tool button.cover-choice { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-height: 0; padding: 0.4rem; border: 2px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; }
+.tool button.cover-choice:hover { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.tool button.cover-choice.on { border-color: var(--brand); }
 .cover-choice .cover { width: 88px; height: 132px; }
 .cover-choice small { font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.3; white-space: pre-line; }
 .cover-grid:empty { display: none; }
