@@ -1,5 +1,5 @@
 // The Reading Tracker's tests
-import { test, expect, trackerTests, stored, sheet, connect } from '../.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored, sheet, connect } from './.site/tests/kit/common.mjs';
 
 async function add(page, title) {
 	await page.click('label:has(input[value="next"])');

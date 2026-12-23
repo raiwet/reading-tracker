@@ -1,7 +1,7 @@
 {
 	"name": "reading-tracker",
 	"private": true,
-	"description": "Tests for the Reading Tracker (the tool itself is plain files in docs/, served by GitHub Pages)",
+	"description": "Tests for the Reading Tracker (the tool itself is plain files in ../docs/, served by GitHub Pages)",
 	"scripts": {
 		"test": "playwright test"
 	},
