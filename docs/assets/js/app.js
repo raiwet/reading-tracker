@@ -1,4 +1,4 @@
-(function () {
+Tracker.start(function () {
 	const { $, el, newId, niceDate, pencilButton, saved, saveRows, deleteRows, view, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
 	const today = Books.today;
 	const plural = (n, one, many) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : many || one + 's'}`;
@@ -541,4 +541,4 @@
 	showSync();
 	sync();
 	keepSyncing(syncer, () => data.lastSync);
-})();
+});
