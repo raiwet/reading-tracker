@@ -4,6 +4,14 @@ What you're reading, what's up next, and what you've read: title, authors, pages
 
 Live at **[raiwet.ca/reading-tracker](https://raiwet.ca/reading-tracker/)**, served by GitHub Pages from `docs/`.
 
+## Before relying on it
+
+- **Book details come from Open Library and Google Books,** and can be wrong or for another edition, most of all page counts, dates and covers. Check them as you add a book.
+- **Covers you upload are shared by a long, random link,** so the page can show them. Anyone with that link could open one.
+- **If either service changes or shuts down,** searching stops working. What's saved stays.
+- **What's only on the device can be lost.** An iPhone's or iPad's browser can erase it after about a week without a visit, unless the tool's on the Home Screen, which keeps a separate copy of its own. Connect a Sheet, or save a backup.
+- **Anyone with the Sheet's address and key, or its connection link, can read and change what's in it.** Treat them like a password.
+
 ## Files
 
 | File | What it is |
